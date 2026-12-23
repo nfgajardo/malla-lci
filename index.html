@@ -9,13 +9,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Archivo+Narrow:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{/* layout: ocho carriles de semestre + carril inferior, ficha lateral fija a la derecha */
---bg:#F1F3F7;--surface:#FFFFFF;--lane:#E6EAF1;--ink:#152033;--muted:#566275;--line:#D3D9E3;--accent:#0B4F9E;--on-accent:#FFFFFF;--danger:#B3261E;
+--bg:#F1F3F7;--surface:#FFFFFF;--lane:#E6EAF1;--ink:#152033;--muted:#566275;--line:#D3D9E3;--accent:#0B4F9E;--on-accent:#FFFFFF;--danger:#B3261E;--warn:#8A5200;
 --c-basicas:#F7C600;--f-basicas:#1F1A00;--c-major:#CF4319;--f-major:#FFFFFF;--c-fundamentos:#2F74B5;--f-fundamentos:#FFFFFF;--c-minor:#D3E135;--f-minor:#1E2200;
 --c-general:#686EBC;--f-general:#FFFFFF;--c-libre:#A9CDEB;--f-libre:#0F2233;--c-hito:#C5C9D1;--f-hito:#1A2130;--join:#FFF6C2;--f-join:#3A3300;
 --display:"Archivo Narrow","Arial Narrow","Helvetica Neue",Arial,sans-serif;--body:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0F141C;--surface:#182029;--lane:#141B24;--ink:#E7ECF3;--muted:#9BA7B8;--line:#2B3645;--accent:#74B0F2;--on-accent:#08182B;--danger:#F2877E;
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0F141C;--surface:#182029;--lane:#141B24;--ink:#E7ECF3;--muted:#9BA7B8;--line:#2B3645;--accent:#74B0F2;--on-accent:#08182B;--danger:#F2877E;--warn:#F0B860;
 --c-basicas:#DDB100;--c-major:#C24A26;--c-fundamentos:#2C6BA8;--c-minor:#B7C534;--c-general:#5F65B0;--c-libre:#8AB3D6;--c-hito:#8D95A3;--f-hito:#0F141C;--join:#3A3620;--f-join:#F1E7A6}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#0F141C;--surface:#182029;--lane:#141B24;--ink:#E7ECF3;--muted:#9BA7B8;--line:#2B3645;--accent:#74B0F2;--on-accent:#08182B;--danger:#F2877E;
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0F141C;--surface:#182029;--lane:#141B24;--ink:#E7ECF3;--muted:#9BA7B8;--line:#2B3645;--accent:#74B0F2;--on-accent:#08182B;--danger:#F2877E;--warn:#F0B860;
 --c-basicas:#DDB100;--c-major:#C24A26;--c-fundamentos:#2C6BA8;--c-minor:#B7C534;--c-general:#5F65B0;--c-libre:#8AB3D6;--c-hito:#8D95A3;--f-hito:#0F141C;--join:#3A3620;--f-join:#F1E7A6}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -43,7 +43,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 <header class="top">
   <div>
     <h1>Licenciatura en Ciencias de la Ingeniería</h1>
-    <p id="intro">Arrastra un bloque para cambiarlo de semestre o de posición. Haz clic en un curso para abrir su ficha y editarla. En pantallas táctiles, mantén presionado el bloque antes de arrastrar.</p>
+    <p id="intro">Arrastra un bloque para cambiarlo de semestre o de posición. Haz clic en un curso para abrir su ficha y editarla. En pantallas táctiles, mantén presionado el bloque antes de arrastrar. Elige un minor para escoger sus cursos en los bloques Curso de Minor.</p>
   </div>
   <div class="tools">
     <button class="btn" id="btn-add" type="button">Agregar bloque</button>
@@ -63,6 +63,15 @@ button,input,select,textarea{font:inherit;color:inherit}
 <div class="legend" id="legend" aria-label="Categorías de la malla"></div>
 
 <style>
+.minorbar{margin:0 20px 12px;padding:8px 12px;border:1px solid var(--line);border-left:6px solid var(--c-minor);background:var(--surface);border-radius:8px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14px}
+.minorbar label{font:700 14px var(--display);letter-spacing:.06em;text-transform:uppercase}
+.minorbar select{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:6px 9px;font-weight:600;max-width:100%}
+.minorbar span{color:var(--muted);flex:1 1 280px;min-width:0}
+.minorbar a{color:var(--accent);font-weight:600;white-space:nowrap}
+</style>
+<div class="minorbar"><label for="minor-select">Minor</label><select id="minor-select"></select><span id="minor-sum" role="status"></span><a id="minor-link" target="_blank" rel="noopener" hidden>Plan del minor en ing.uc.cl</a></div>
+
+<style>
 .work{display:flex;gap:16px;align-items:flex-start;padding:0 20px 28px}
 .board-wrap{flex:1 1 auto;min-width:0;overflow-x:auto;padding-bottom:6px}
 .board{display:grid;grid-template-columns:repeat(8,minmax(132px,1fr));gap:8px;min-width:1112px}
@@ -79,6 +88,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .block{position:relative;border-radius:5px;overflow:hidden;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 1px 0 rgba(0,0,0,.18);display:flex;flex-direction:column}
 .block:hover{box-shadow:0 0 0 2px var(--ink)}
 html.static .block{cursor:pointer}
+.part.empty{outline:2px dashed currentColor;outline-offset:-6px}
+.part.empty .name{font-weight:600}
+.part .flag{margin-top:3px;border:1.5px solid currentColor;border-radius:3px;padding:0 4px;font-weight:700;font-size:10.5px;text-transform:none;letter-spacing:0}
 .block.selected{box-shadow:0 0 0 3px var(--accent),0 0 0 5px var(--surface)}
 .block.placeholder{opacity:.28}
 .block.ghost{position:fixed;z-index:50;pointer-events:none;margin:0;box-shadow:0 10px 24px rgba(0,0,0,.35);cursor:grabbing}
@@ -119,6 +131,21 @@ html.dragging,html.dragging *{cursor:grabbing!important;user-select:none!importa
 .fld textarea{min-height:108px;resize:vertical;line-height:1.4}
 .fld textarea.short{min-height:0;font-size:13.5px}
 .hint a{color:var(--accent);font-weight:600}
+.grp{font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-top:2px}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opt{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:baseline;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:7px 9px;cursor:pointer}
+.opt .oc{font:600 12.5px var(--display);letter-spacing:.03em;white-space:nowrap}
+.opt .ot{font-weight:600;font-size:13.5px;min-width:0}
+.opt .ob{font:700 11px var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}
+.opt .os{grid-column:1/-1;font-size:12px;color:var(--muted)}
+.opt.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--surface)}
+.opt.warn .os{color:var(--warn);font-weight:600}
+.opt:disabled{cursor:not-allowed}
+.opt:disabled .oc,.opt:disabled .ot{opacity:.55}
+.facts{margin:0;display:grid;gap:6px}
+.facts dt{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.facts dd{margin:0;font-size:13.5px;overflow-wrap:anywhere}
+.warnline{margin:0;color:var(--warn);font-weight:600;font-size:13px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .xf{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) auto;gap:6px;align-items:center}
 .xlist{display:flex;flex-direction:column;gap:6px}
@@ -285,7 +312,7 @@ function lockLanes(st){
 }
 function newPart(code,name,cat){return {code:code||'',name:name||'',cat:cat||'libre',credits:'',prereq:'',rel:'',restr:'',equiv:'',notes:'',fields:[]}}
 function makeDefault(){
-  var st={version:1,lanes:{},blocks:{}};
+  var st={version:1,lanes:{},blocks:{},minor:emptyMinor()};
   SOURCE.forEach(function(entry){
     var lane=entry[0];st.lanes[lane]=[];
     entry[1].forEach(function(spec,i){
@@ -322,6 +349,194 @@ function normalize(raw){
     out.lanes[l.id]=src.filter(function(id){if(!out.blocks[id]||seen[id])return false;seen[id]=1;return true});
   });
   Object.keys(out.blocks).forEach(function(id){if(!seen[id])out.lanes.extra.push(id)});
+  var mi=raw.minor&&typeof raw.minor==='object'?raw.minor:{};
+  out.minor=emptyMinor();
+  if(MINOR_IDS.indexOf(mi.id)>=0)out.minor.id=mi.id;
+  MINOR_IDS.forEach(function(k){
+    var src=mi.picks&&typeof mi.picks==='object'?mi.picks[k]:null;
+    if(src&&typeof src==='object')Object.keys(src).forEach(function(b){if(Object.prototype.hasOwnProperty.call(MCAT,src[b]))out.minor.picks[k][b]=src[b]});
+  });
+  return out;
+}
+
+/* ---------- Minors ---------- */
+/* Estructura de cada minor según ing.uc.cl y requisitos según catalogo.uc.cl, consultados el 2026-12-23. */
+var MINOR_DATE_TXT='23-12-2026';
+var MINOR_BASE='https://www.ing.uc.cl/programas-de-estudio/pregrado/plan-estudios/cuales-los-majors-los-minors-ingenieria-uc/';
+var MCAT={"ICS1113":{"n":"Optimización","cr":"10","pre":"((MAT1203 y MAT1620) o (MAT1202 y MAT1523) o (MAT1135 y MAT1215)) y IIC1103","rel":"No tiene","res":"No tiene","eq":"(ICS1102 o ICS113H)"},"ICS113H":{"n":"Optimización Honors","cr":"10","pre":"((MAT1203 y MAT1620) o (MAT1214 y MAT1620) o (IMT2220 y IMT2230)) y IIC1103","rel":"No tiene","res":"No tiene","eq":"(ICS1113)"},"ICS2123":{"n":"Modelos Estocásticos","cr":"10","pre":"(EYP1113 y ICS1113) o (EYP1025 y ICS1102)","rel":"No tiene","res":"No tiene","eq":"(ICS2212)"},"ICS2523":{"n":"Microeconomía","cr":"10","pre":"(ICS1113 y ICS1513) o (EAE105A y ICS1113) o (EAE105A y ICS1113)","rel":"No tiene","res":"No tiene","eq":"(ICS2512)"},"ICS2613":{"n":"Contabilidad y Control de Gestión","cr":"10","pre":"No tiene","rel":"No tiene","res":"(Creditos >= 270)","eq":"(ICS2512 o ICS2522 o ICS2614)"},"ICS2813":{"n":"Organización y Comportamiento en la Empresa","cr":"10","pre":"No tiene","rel":"No tiene","res":"(Creditos >= 250)","eq":"(ICS2702)"},"ICS2121":{"n":"Métodos de Optimización","cr":"10","pre":"(ICS1113 y MAT1630) o (ICS113H y MAT1630)","rel":"No tiene","res":"No tiene","eq":"No tiene"},"ICS2133":{"n":"Fundamentos de Simulación de Sistemas Estocásticos","cr":"10","pre":"ICS2123","rel":"No tiene","res":"No tiene","eq":"No tiene"},"ICS2562":{"n":"Econometría Aplicada","cr":"10","pre":"EYP1112 o EYP1113 o EYP2113","rel":"No tiene","res":"No tiene","eq":"(ICS2563)"},"ICS2803":{"n":"Gobiernos Corporativos","cr":"10","pre":"ICS2702 o ICS2813","rel":"No tiene","res":"No tiene","eq":"No tiene"},"IIC2233":{"n":"Programación Avanzada","cr":"10","pre":"IIC1103 o IIC1102","rel":"No tiene","res":"No tiene","eq":"(IIC1222)"},"IIC2115":{"n":"Programación como Herramienta para la Ingeniería","cr":"10","pre":"(IIC1103 y MAT1610) o (IIC1102 y MAT1610) o (IIC1103 y MAT1503) o (IIC1102 y MAT1503)","rel":"No tiene","res":"No tiene","eq":"No tiene"},"QIM106B":{"n":"Química Inorgánica I","cr":"10","pre":"QIM100 o QIM100A o QIM109 o QIM100P o QIM100E o QIM100B","rel":"No tiene","res":"No tiene","eq":"(QIM106 o QIM106A)"},"QUO1112":{"n":"Laboratorio de Química Orgánica","cr":"10","pre":"QIM200 o QUO1003 o QIM200 o QUO1001 o QUO1003","rel":"No tiene","res":"No tiene","eq":"No tiene"},"IIQ2363":{"n":"Residuos Sólidos y Peligrosos","cr":"10","pre":"No tiene","rel":"No tiene","res":"(Creditos >= 250)","eq":"No tiene"},"IIQ2985":{"n":"Investigación o Proyecto","cr":"10","pre":"No tiene","rel":"No tiene","res":"No tiene","eq":"No tiene"},"IIQ2673":{"n":"Bioseparaciones","cr":"10","pre":"IIQ2133 y (ICH1104 o IIQ2003)","rel":"No tiene","res":"No tiene","eq":"No tiene"},"IIQ2423":{"n":"Energía I","cr":"10","pre":"ICS2523 y (FIS1523 o IIQ1003 o ICM1003)","rel":"No tiene","res":"No tiene","eq":"(IIQ2422)"},"IIQ2303":{"n":"Matemática Aplicada a la Ingeniería de Procesos","cr":"10","pre":"No tiene","rel":"No tiene","res":"No tiene","eq":"(IIQ2302)"},"IIQ2633":{"n":"Química y Análisis de Alimentos","cr":"10","pre":"QIM202(c) o QIM117(c) o QIM117B(c) o QUM1001(c) o QUM1002(c) o BIO228C o BIO228 o BIO288","rel":"No tiene","res":"No tiene","eq":"No tiene"},"IIQ2623":{"n":"Microbiología e Higiene de Alimentos","cr":"10","pre":"IIQ3633 o QIM202 o BIO228C o QIM117 o QIM117B o QUM1001 o QUM1002 o BIO228","rel":"No tiene","res":"No tiene","eq":"No tiene"},"IIQ2723":{"n":"Ingeniería de Alimentos","cr":"10","pre":"IIQ2133 o IIQ1112","rel":"No tiene","res":"No tiene","eq":"No tiene"},"IIQ2603":{"n":"Ciencia de los Alimentos","cr":"10","pre":"IIQ2133 o IIQ1112","rel":"No tiene","res":"No tiene","eq":"(IIQ2642)"},"IIQ2930":{"n":"Introducción a la Ingeniería Gastronómica","cr":"10","pre":"IIQ1003 o FIS1523 o ICM1003 o FIS1522 o IIQ1002 o IIQ103H","rel":"No tiene","res":"No tiene","eq":"No tiene"},"BIO252I":{"n":"Ingeniería Genética y Bioinformática","cr":"10","pre":"BIO228 o BIO228C o BIO288C o BIO288","rel":"y","res":"(Nivel = Pregrado)","eq":"No tiene"},"IIC2433":{"n":"Minería de Datos","cr":"10","pre":"(EYP1113 y IIC1102 y MAT1203) o (EYP1025 y IIC1103 y IMT2210) o (EYP1025 y IIC1103 y MAT1203)","rel":"No tiene","res":"No tiene","eq":"(IIC2432)"},"IBM2121":{"n":"Biomateriales","cr":"10","pre":"FIS1513 o FIS1514 o ICE1513 o ICE1514","rel":"No tiene","res":"No tiene","eq":"No tiene"},"ING0700":{"n":"Investigación o Proyecto","cr":"10","pre":"No tiene","rel":"No tiene","res":"No tiene","eq":"No tiene"},"IIQ2013":{"n":"Operaciones Unitarias I","cr":"10","pre":"IIQ2003 o QIM115","rel":"No tiene","res":"No tiene","eq":"(IIQ1210 o IIQ2012 o IIQ213Q)"},"IIQ2023":{"n":"Operaciones Unitarias II","cr":"10","pre":"(IIQ2003 o IIQ2002) y (IIQ2043 o IIQ1012)","rel":"No tiene","res":"No tiene","eq":"(IIQ1220 o IIQ2022 o IIQ223Q)"}};
+var MINORS=[
+ {id:'industrial',name:'Ingeniería Industrial',url:MINOR_BASE+'minor-ingenieria-industrial/',groups:[
+   {label:'Mínimos',items:[['ICS1113','ICS113H'],['ICS2123'],['ICS2523'],['ICS2613'],['ICS2813']]},
+   {label:'Optativos complementarios',note:'Completan los 50 créditos cuando un mínimo ya fue aprobado.',items:[['ICS2121'],['ICS2133'],['ICS2562'],['ICS2803'],['IIC2233','IIC2115']]}]},
+ {id:'procesos',name:'Ingeniería de Procesos',url:MINOR_BASE+'minor-ingenieria-procesos/',groups:[
+   {label:'Mínimos',items:[['QIM106B'],['QUO1112'],['IIQ2363']]},
+   {label:'Optativos',items:[['IIQ2985'],['IIQ2673'],['IIQ2423'],['IIQ2303']]}]},
+ {id:'alimentos',name:'Ingeniería de Alimentos',url:MINOR_BASE+'ingenieria-de-alimentos/',groups:[
+   {label:'Mínimos',items:[['IIQ2633'],['IIQ2623'],['IIQ2723'],['IIQ2603']]},
+   {label:'Optativos',items:[['IIQ2930'],['IIQ2985']]}]},
+ {id:'bio-procesos',name:'Bioingeniería, área Procesos',url:MINOR_BASE+'minor-en-bioingenieria/',groups:[
+   {label:'Mínimo general',items:[['BIO252I']]},
+   {label:'Mínimos del área',items:[['IIQ2013'],['IIQ2303']]},
+   {label:'Elegir 20 créditos',items:[['IIQ2023'],['IIC2433'],['IBM2121'],['IIQ2985','ING0700'],['QUO1112']]}]}
+];
+var MINOR_IDS=MINORS.map(function(m){return m.id});
+function courseData(s){return Object.prototype.hasOwnProperty.call(MCAT,s)?MCAT[s]:(Object.prototype.hasOwnProperty.call(CATALOG,s)?CATALOG[s]:null)}
+function emptyMinor(){var o={id:'',picks:{}};MINOR_IDS.forEach(function(k){o.picks[k]={}});return o}
+function minorDef(){
+  var id=state&&state.minor?state.minor.id:'';
+  for(var i=0;i<MINORS.length;i++)if(MINORS[i].id===id)return MINORS[i];
+  return null;
+}
+function picks(){var m=minorDef();if(!m)return {};if(!state.minor.picks[m.id])state.minor.picks[m.id]={};return state.minor.picks[m.id]}
+function isSlot(b){return !!b&&b.parts.length===1&&b.parts[0].cat==='minor'&&!String(b.parts[0].code).trim()}
+function pickOf(id){if(!minorDef()||!isSlot(state.blocks[id]))return '';var s=picks()[id];return s&&MCAT[s]?s:''}
+function semOf(id){var l=laneOf(id);return l&&l!=='extra'?parseInt(l.slice(1),10):0}
+
+/* Expresiones del catálogo: siglas unidas por «y» y «o» con paréntesis, (c) marca correquisito. */
+var SIGLA_SRC='[A-Z]{2,4}\\d{3,4}[A-Z]?';
+function siglaTokens(s){return String(s||'').match(new RegExp(SIGLA_SRC,'g'))||[]}
+var parseCache={};
+function parseReq(src){
+  src=String(src||'');
+  if(Object.prototype.hasOwnProperty.call(parseCache,src))return parseCache[src];
+  var t=src.match(new RegExp('\\(c\\)|\\(|\\)|\\by\\b|\\bo\\b|'+SIGLA_SRC,'g'))||[],i=0;
+  function expr(){var k=[term()];while(t[i]==='o'){i++;k.push(term())}return k.length>1?{op:'o',k:k}:k[0]}
+  function term(){var k=[fac()];while(t[i]==='y'){i++;k.push(fac())}return k.length>1?{op:'y',k:k}:k[0]}
+  function fac(){
+    if(t[i]==='('){i++;var e=expr();if(t[i]===')')i++;return e}
+    var tok=t[i],n={s:'',co:false};
+    if(tok&&tok!==')'&&tok!=='y'&&tok!=='o'&&tok!=='(c)'){n.s=tok;i++}
+    else if(i<t.length&&tok!==')')i++;
+    if(t[i]==='(c)'){n.co=true;i++}
+    return n;
+  }
+  var ast=t.length?expr():null;
+  parseCache[src]=ast;return ast;
+}
+var OK=2,EXT=1,FAIL=0;
+function res(v,f,x){return {v:v,f:f||[],x:x||[]}}
+function combine(op,r){
+  var fails=r.filter(function(q){return q.v===FAIL}),exts=r.filter(function(q){return q.v===EXT}),all=[];
+  if(op==='y'){
+    if(fails.length){fails.forEach(function(q){all=all.concat(q.f)});return res(FAIL,all)}
+    if(exts.length){exts.forEach(function(q){all=all.concat(q.x)});return res(EXT,null,all)}
+    return res(OK);
+  }
+  if(r.some(function(q){return q.v===OK}))return res(OK);
+  if(fails.length){fails.sort(function(a,b){return a.f.length-b.f.length});return res(FAIL,fails[0].f)}
+  exts.forEach(function(q){all=all.concat(q.x)});return res(EXT,null,all);
+}
+/* Índice de la malla: semestre más temprano de cada sigla, contando equivalencias y cursos de minor elegidos. */
+function buildIndex(skipId){
+  var sem={},base={},where={},uni={},m=minorDef();
+  function add(sg,n,eq,slot){
+    if(!sem[sg]||n<sem[sg]){sem[sg]=n;base[sg]=sg}
+    if(!where[sg])where[sg]={n:n,slot:slot};
+    siglaTokens(eq).forEach(function(e){if(!sem[e]||n<sem[e]){sem[e]=n;base[e]=sg}});
+  }
+  var full=new RegExp('^'+SIGLA_SRC+'$');
+  LANES.forEach(function(l){
+    if(l.id==='extra')return;
+    var n=parseInt(l.id.slice(1),10);
+    state.lanes[l.id].forEach(function(id){
+      var b=state.blocks[id],pk=pickOf(id);
+      if(pk){if(id!==skipId)add(pk,n,MCAT[pk].eq,id);return}
+      b.parts.forEach(function(p){
+        String(p.code||'').split('/').forEach(function(c){
+          c=c.trim().toUpperCase();
+          if(full.test(c)){var d=courseData(c);add(c,n,d?d.eq:'',null)}
+        });
+      });
+    });
+  });
+  if(m)m.groups.forEach(function(g){g.items.forEach(function(alts){alts.forEach(function(s){
+    if(!uni[s])uni[s]=s;
+    var d=courseData(s);
+    siglaTokens(d?d.eq:'').forEach(function(e){if(!uni[e])uni[e]=s});
+  })})});
+  return {sem:sem,base:base,where:where,uni:uni};
+}
+function evalNode(n,sem,idx){
+  if(!n)return res(OK);
+  if(n.op)return combine(n.op,n.k.map(function(c){return evalNode(c,sem,idx)}));
+  if(!n.s)return res(OK);
+  var at=idx.sem[n.s];
+  if(at)return (n.co?at<=sem:at<sem)?res(OK):res(FAIL,[{s:idx.base[n.s],at:at,co:n.co}]);
+  if(idx.uni[n.s])return res(FAIL,[{s:idx.uni[n.s],at:0,co:n.co}]);
+  return res(EXT,null,[n.s]);
+}
+/* Restricciones: solo «Creditos >= N» limita el semestre, con 50 créditos aprobados por semestre cursado. */
+function evalRestr(src,sem){
+  var items=String(src||'').match(/\(([^()]+)\)/g);
+  if(!items)return null;
+  var worst=null;
+  for(var i=0;i<items.length;i++){
+    var m=/Cr[eé]ditos\s*>=\s*(\d+)/i.exec(items[i]);
+    if(!m)return res(OK);
+    var need=parseInt(m[1],10),have=50*(sem-1);
+    if(have>=need)return res(OK);
+    worst=res(FAIL,[{cr:need,have:have}]);
+  }
+  return worst;
+}
+function checkCourse(sigla,sem,idx){
+  var c=courseData(sigla);
+  if(!c||!sem)return res(OK);
+  var none=/no tiene/i;
+  var P=none.test(c.pre)?null:evalNode(parseReq(c.pre),sem,idx);
+  var R=none.test(c.res)?null:evalRestr(c.res,sem);
+  if(P&&R)return combine(String(c.rel).trim().toLowerCase()==='o'?'o':'y',[P,R]);
+  return P||R||res(OK);
+}
+function failText(r,sem){
+  var seen={},out=[];
+  r.f.forEach(function(q){
+    var key=q.cr?'cr'+q.cr:q.s;if(seen[key])return;seen[key]=1;
+    if(q.cr)out.push('pide '+q.cr+' créditos aprobados y al inicio del semestre '+sem+' van '+q.have);
+    else if(q.at)out.push(q.s+' está en el semestre '+q.at+(q.co?' y debe ir en el mismo semestre o antes':' y debe ir antes'));
+    else out.push(q.s+' debe elegirse en un semestre '+(q.co?'igual o anterior':'anterior'));
+  });
+  return out.slice(0,3).join('; ');
+}
+function extText(r){
+  var seen={},u=[];
+  r.x.forEach(function(s){if(!seen[s]){seen[s]=1;u.push(s)}});
+  return 'Pide '+u.slice(0,4).join(', ')+(u.length>4?' u otras equivalentes':'')+', fuera de la malla';
+}
+function optionState(sigla,alts,slotId,idx,sem){
+  var pk=picks(),w=idx.where[sigla],i,other;
+  if(w&&!w.slot)return {dis:true,txt:'Ya forma parte de la malla en el semestre '+w.n};
+  if(w&&w.slot)return {dis:true,txt:'Elegido en el semestre '+w.n};
+  for(i=0;i<alts.length;i++){
+    other=alts[i];
+    if(other!==sigla&&idx.where[other])return {dis:true,txt:'Alternativa a '+other+', que ya está en el semestre '+idx.where[other].n};
+  }
+  if(!sem)return {dis:true,txt:'Ubica el bloque en un semestre para elegir curso'};
+  var r=checkCourse(sigla,sem,idx);
+  if(r.v===FAIL)return {dis:true,txt:'No disponible en el semestre '+sem+', '+failText(r,sem)};
+  var alt=alts.length>1?'Se elige este o '+alts.filter(function(a){return a!==sigla}).join(' o '):'';
+  if(r.v===EXT)return {warn:true,txt:extText(r)+(alt?'. '+alt:'')};
+  return {txt:alt};
+}
+/* Quita las elecciones que dejan de cumplir sus requisitos tras cualquier cambio. */
+function enforceMinor(){
+  var removed=[];
+  if(!minorDef())return removed;
+  var pk=picks(),changed=true;
+  Object.keys(pk).forEach(function(id){if(!isSlot(state.blocks[id])||!MCAT[pk[id]])delete pk[id]});
+  while(changed){
+    changed=false;
+    Object.keys(pk).forEach(function(id){
+      var sem=semOf(id);
+      if(!sem)return;
+      if(checkCourse(pk[id],sem,buildIndex(id)).v===FAIL){removed.push(pk[id]);delete pk[id];changed=true}
+    });
+  }
+  return removed;
+}
+function slotIds(){
+  var out=[];
+  LANES.forEach(function(l){if(l.id!=='extra')state.lanes[l.id].forEach(function(id){if(isSlot(state.blocks[id]))out.push(id)})});
   return out;
 }
 
@@ -331,6 +546,7 @@ if(!state)state=makeDefault();
 var migrated=applyCatalog(state);
 if(applyRev(state))migrated=true;
 if(STATIC)lockLanes(state);
+enforceMinor();
 
 var $=function(id){return document.getElementById(id)};
 var board=$('board'),boardWrap=$('board-wrap'),work=$('work'),panel=$('panel'),pBody=$('p-body'),statusEl=$('status'),dlg=$('dlg'),dlgBody=$('dlg-body');
@@ -348,7 +564,8 @@ function h(tag,attrs){
   return el;
 }
 function qb(id){return '.block[data-id="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]'}
-function setStatus(msg){statusEl.textContent=msg}
+var stickyUntil=0;
+function setStatus(msg,sticky){if(!sticky&&Date.now()<stickyUntil)return;statusEl.textContent=msg;if(sticky)stickyUntil=Date.now()+7000}
 function persist(){
   try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true;setStatus('Cambios guardados en este navegador.')}
   catch(e){storageOK=false;setStatus('Este navegador no permite guardar. Exporta el JSON para conservar los cambios.')}
@@ -356,7 +573,7 @@ function persist(){
 function save(){clearTimeout(saveTimer);saveTimer=setTimeout(persist,250)}
 
 function num(v){var x=parseFloat(String(v).replace(',','.'));return isFinite(x)?x:0}
-function blockCredits(b){var s=0;b.parts.forEach(function(p,i){if(i===0||b.joins[i-1]==='Y')s+=num(p.credits)});return s}
+function blockCredits(b,id){var pk=id?pickOf(id):'';if(pk)return num(MCAT[pk].cr);var s=0;b.parts.forEach(function(p,i){if(i===0||b.joins[i-1]==='Y')s+=num(p.credits)});return s}
 function hasInfo(p){return !!(p.credits||p.prereq||p.rel||p.restr||p.equiv||p.notes||(p.fields&&p.fields.some(function(f){return f.k||f.v})))}
 function laneOf(id){for(var i=0;i<LANES.length;i++){if(state.lanes[LANES[i].id].indexOf(id)>=0)return LANES[i].id}return null}
 
@@ -373,6 +590,25 @@ function blockEl(id){
   var b=state.blocks[id];
   var el=h('div',{cls:'block'+(sel&&sel.id===id?' selected':''),'data-id':id,tabindex:'0',role:'button'});
   var names=[];
+  if(minorDef()&&isSlot(b)){
+    var pk=pickOf(id),p0=b.parts[0];
+    var sp=h('div',{cls:'part'+(pk||hasInfo(p0)?' has-info':'')+(pk?'':' empty'),'data-cat':'minor','data-i':'0'});
+    if(pk){
+      sp.appendChild(h('span',{cls:'code',text:pk}));
+      sp.appendChild(h('span',{cls:'name',text:MCAT[pk].n}));
+      sp.appendChild(h('span',{cls:'cr',text:MCAT[pk].cr+' cr'}));
+      var sm=semOf(id);
+      if(sm&&checkCourse(pk,sm,buildIndex(id)).v===EXT)sp.appendChild(h('span',{cls:'flag',text:'Requisito fuera de malla'}));
+      names.push(pk+' '+MCAT[pk].n);
+    }else{
+      sp.appendChild(h('span',{cls:'code',text:'Curso de minor'}));
+      sp.appendChild(h('span',{cls:'name',text:'Elegir curso'}));
+      names.push('Curso de minor sin elegir');
+    }
+    el.appendChild(sp);
+    el.setAttribute('aria-label',names.join(', ')+'. Abrir ficha.');
+    return el;
+  }
   b.parts.forEach(function(p,i){
     if(i>0)el.appendChild(h('div',{cls:'join',text:b.joins[i-1]}));
     var part=h('div',{cls:'part'+(hasInfo(p)?' has-info':''),'data-cat':p.cat,'data-i':String(i)});
@@ -387,7 +623,7 @@ function blockEl(id){
 }
 function laneMeta(lid){
   var ids=state.lanes[lid],cr=0,all=true;
-  ids.forEach(function(id){var b=state.blocks[id];cr+=blockCredits(b);if(!String(b.parts[0].credits).trim())all=false});
+  ids.forEach(function(id){var b=state.blocks[id];cr+=blockCredits(b,id);if(!pickOf(id)&&!String(b.parts[0].credits).trim())all=false});
   var t=ids.length+(ids.length===1?' bloque':' bloques');
   if(cr>0)t+=' · '+(Math.round(cr*10)/10)+(all?' cr':' cr cargados');
   return t;
@@ -427,8 +663,13 @@ function closePanel(){
 function updatePanelHead(){
   var b=state.blocks[sel.id],p=b.parts[sel.part],chip=$('p-chip');
   chip.setAttribute('data-cat',p.cat);chip.textContent=CAT_LABEL[p.cat];
+  var lane=laneOf(sel.id),m=minorDef(),pk=pickOf(sel.id);
+  if(m&&isSlot(b)){
+    $('p-title').textContent=pk?MCAT[pk].n:'Curso de minor';
+    $('p-sub').textContent=(pk?pk:'Minor '+m.name)+' · '+(LANE_LABEL[lane]||'');
+    return;
+  }
   $('p-title').textContent=p.name||'Sin nombre';
-  var lane=laneOf(sel.id);
   $('p-sub').textContent=(p.code?p.code+' · ':'')+(LANE_LABEL[lane]||'');
 }
 function field(id,label,control){control.id=id;return h('div',{cls:'fld'},h('label',{for:id,text:label}),control)}
@@ -451,6 +692,10 @@ function renderPanel(){
     body.appendChild(h('p',{cls:'hint',text:'Este bloque agrupa '+b.parts.length+' cursos unidos por '+b.joins.map(function(j){return '«'+j+'»'}).join(' y ')+'. Cada curso tiene su propia ficha.'}));
   }
 
+  var slotMode=isSlot(b)&&!!minorDef();
+  if(isSlot(b)&&!minorDef())body.appendChild(h('p',{cls:'hint',text:'Elige un minor en el selector sobre la malla para escoger aquí uno de sus cursos.'}));
+  if(slotMode)minorChooser(body,sel.id);
+  if(!slotMode){
   var iCode=h('input',{type:'text',autocomplete:'off'});iCode.value=p.code;bind(iCode,p,'code');
   var iCred=h('input',{type:'text',inputmode:'decimal',autocomplete:'off',placeholder:'p. ej. 10'});iCred.value=p.credits;bind(iCred,p,'credits');
   body.appendChild(h('div',{cls:'row2'},field('f-code','Sigla',iCode),field('f-credits','Créditos',iCred)));
@@ -486,6 +731,7 @@ function renderPanel(){
   if(sg.length)body.appendChild(h('div',{cls:'acts'},h('button',{type:'button',cls:'btn small',text:'Restaurar datos del catálogo',
     onclick:function(){fillFromCatalog(p,true);save();refreshBlock(sel.id);renderPanel()}})));
   body.appendChild(h('div',{cls:'hr'}));
+  }
 
   var tNotes=h('textarea',{placeholder:'Descripción, contenidos, observaciones'});tNotes.value=p.notes;bind(tNotes,p,'notes');
   body.appendChild(field('f-notes','Descripción y notas',tNotes));
@@ -529,11 +775,90 @@ function renderPanel(){
   }
   pBody.replaceChildren(body);
 }
+function removedMsg(rm){
+  return rm.length===1?'Se quitó '+rm[0]+' del minor porque dejó de cumplir sus requisitos.':'Se quitaron '+rm.join(', ')+' del minor porque dejaron de cumplir sus requisitos.';
+}
+function setPick(id,sigla){
+  var pk=picks();
+  if(sigla)pk[id]=sigla;else delete pk[id];
+  var rm=enforceMinor();
+  save();render();reselect();renderMinorBar();
+  if(sel&&state.blocks[sel.id])renderPanel();
+  if(rm.length)setStatus(removedMsg(rm),true);
+}
+function minorChooser(body,id){
+  var m=minorDef(),sem=semOf(id),idx=buildIndex(id),cur=pickOf(id);
+  body.appendChild(h('div',{cls:'sect',text:'Minor '+m.name}));
+  body.appendChild(h('p',{cls:'hint',text:(sem?'Bloque del semestre '+sem+'. ':'')+'Un curso se habilita cuando sus prerrequisitos quedan en semestres anteriores y sus correquisitos en el mismo semestre o antes.'}));
+  m.groups.forEach(function(g){
+    body.appendChild(h('div',{cls:'grp',text:g.label}));
+    if(g.note)body.appendChild(h('p',{cls:'hint',text:g.note}));
+    var list=h('div',{cls:'opts'});
+    g.items.forEach(function(alts){alts.forEach(function(s){
+      var on=cur===s,st=optionState(s,alts,id,idx,sem);
+      var btn=h('button',{type:'button',cls:'opt'+(on?' on':'')+(st.warn?' warn':''),'aria-pressed':String(on),'data-sigla':s});
+      if(st.dis&&!on)btn.disabled=true;
+      btn.appendChild(h('span',{cls:'oc',text:s}));
+      btn.appendChild(h('span',{cls:'ot',text:MCAT[s].n}));
+      btn.appendChild(h('span',{cls:'ob',text:on?'Elegido':''}));
+      if(st.txt)btn.appendChild(h('span',{cls:'os',text:st.txt}));
+      btn.addEventListener('click',function(){setPick(id,on?'':s)});
+      list.appendChild(btn);
+    })});
+    body.appendChild(list);
+  });
+  if(cur){
+    var d=MCAT[cur],r=sem?checkCourse(cur,sem,idx):res(OK);
+    body.appendChild(h('div',{cls:'acts'},h('button',{type:'button',cls:'btn small',text:'Quitar curso de este bloque',onclick:function(){setPick(id,'')}})));
+    body.appendChild(h('div',{cls:'hr'}));
+    body.appendChild(h('div',{cls:'sect',text:'Requisitos según Catálogo UC'}));
+    var src=h('p',{cls:'hint'},'Consultado en catalogo.uc.cl el '+MINOR_DATE_TXT+'. La marca (c) indica correquisito. Fuente ');
+    src.appendChild(h('a',{href:CAT_URL+encodeURIComponent(cur),target:'_blank',rel:'noopener',text:cur}));
+    src.appendChild(document.createTextNode('.'));
+    body.appendChild(src);
+    if(r.v===EXT)body.appendChild(h('p',{cls:'warnline',text:extText(r)+'. Verifica ese requisito antes de inscribir el curso.'}));
+    var dl=h('dl',{cls:'facts'});
+    [['Créditos',d.cr],['Prerrequisitos',d.pre],['Relación entre prerrequisitos y restricciones',d.rel],['Restricciones',d.res],['Equivalencias',d.eq]].forEach(function(f){
+      dl.appendChild(h('dt',{text:f[0]}));dl.appendChild(h('dd',{text:f[1]}));
+    });
+    body.appendChild(dl);
+  }
+  body.appendChild(h('div',{cls:'hr'}));
+}
+function renderMinorBar(){
+  var m=minorDef(),sum=$('minor-sum'),link=$('minor-link'),ms=$('minor-select');
+  ms.value=m?m.id:'';
+  if(!m){
+    sum.textContent='Elige un minor para escoger sus cursos en los bloques Curso de Minor. Cada curso se habilita solo si sus prerrequisitos y correquisitos calzan con el semestre del bloque.';
+    link.hidden=true;return;
+  }
+  var ids=slotIds(),idx=buildIndex(null),n=0,cr=0,warn=0;
+  ids.forEach(function(id){
+    var s=pickOf(id);if(!s)return;
+    n++;cr+=num(MCAT[s].cr);
+    if(checkCourse(s,semOf(id),buildIndex(id)).v===EXT)warn++;
+  });
+  var parts=[n+' de '+ids.length+' cursos elegidos',cr+' de '+(ids.length*10)+' cr'];
+  m.groups.forEach(function(g){
+    var c=0;g.items.forEach(function(alts){if(alts.some(function(s){return !!idx.where[s]}))c++});
+    parts.push(g.label+' '+c+' de '+g.items.length);
+  });
+  if(warn)parts.push(warn+(warn===1?' curso con requisito fuera de la malla':' cursos con requisitos fuera de la malla'));
+  sum.textContent=parts.join(' · ');
+  link.hidden=false;link.href=m.url;
+}
+function afterLayout(){
+  var rm=enforceMinor();
+  renderMinorBar();
+  return rm;
+}
 function reselect(){var el=sel&&board.querySelector(qb(sel.id));if(el)el.classList.add('selected')}
 function moveBlock(id,toLane){
   var from=laneOf(id);if(!from||from===toLane)return;
   state.lanes[from].splice(state.lanes[from].indexOf(id),1);state.lanes[toLane].push(id);
-  save();render();reselect();if(sel)updatePanelHead();
+  var rm=afterLayout();
+  save();render();reselect();if(sel)renderPanel();
+  if(rm.length)setStatus(removedMsg(rm),true);
 }
 function shiftBlock(id,d){
   var arr=state.lanes[laneOf(id)],i=arr.indexOf(id),j=i+d;
@@ -542,7 +867,7 @@ function shiftBlock(id,d){
 }
 function removeBlock(id){
   var l=laneOf(id);if(l)state.lanes[l].splice(state.lanes[l].indexOf(id),1);
-  delete state.blocks[id];sel=null;panel.hidden=true;work.classList.remove('with-panel');save();render();
+  delete state.blocks[id];sel=null;panel.hidden=true;work.classList.remove('with-panel');afterLayout();save();render();
 }
 $('p-close').addEventListener('click',closePanel);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&sel&&!dlg.open&&!drag)closePanel()});
@@ -589,7 +914,9 @@ function endDrag(commit){
       var list=board.querySelector('.lane[data-lane="'+l.id+'"] .lane-list');
       state.lanes[l.id]=Array.prototype.map.call(list.querySelectorAll('.block'),function(b){return b.dataset.id});
     });
-    persist();updateLaneHeads();if(sel)updatePanelHead();
+    var rm=afterLayout();persist();
+    if(minorDef()){render();reselect();if(sel&&state.blocks[sel.id])renderPanel()}else{updateLaneHeads();if(sel)updatePanelHead()}
+    if(rm.length)setStatus(removedMsg(rm),true);
   }else{render();reselect()}
   drag=null;suppressClick=true;setTimeout(function(){suppressClick=false},60);
 }
@@ -678,7 +1005,7 @@ $('btn-import').addEventListener('click',function(){
       try{next=normalize(JSON.parse(ta.value))}catch(e){next=null}
       if(next){applyCatalog(next);applyRev(next);if(STATIC)lockLanes(next)}
       if(!next){err.textContent='El contenido no tiene el formato de esta malla. Exporta primero un JSON desde esta página y úsalo como base.';err.hidden=false;return}
-      state=next;sel=null;panel.hidden=true;work.classList.remove('with-panel');persist();render();closeDlg();
+      state=next;sel=null;panel.hidden=true;work.classList.remove('with-panel');enforceMinor();persist();render();renderMinorBar();closeDlg();
       setStatus('Malla importada y guardada en este navegador.');
     }}),
     h('button',{type:'button',cls:'btn',text:'Cancelar',onclick:closeDlg}))]);
@@ -688,7 +1015,7 @@ $('btn-reset').addEventListener('click',function(){
     h('p',{text:'Vuelve a la malla original y borra las fichas y posiciones guardadas en este navegador. Exporta el JSON antes si quieres conservarlas.'}),
     h('div',{cls:'acts'},
     h('button',{type:'button',cls:'btn danger',text:'Restablecer',onclick:function(){
-      state=makeDefault();sel=null;panel.hidden=true;work.classList.remove('with-panel');persist();render();closeDlg();
+      state=makeDefault();sel=null;panel.hidden=true;work.classList.remove('with-panel');persist();render();renderMinorBar();closeDlg();
       setStatus('Malla restablecida.');
     }}),
     h('button',{type:'button',cls:'btn',text:'Cancelar',onclick:closeDlg}))]);
@@ -696,7 +1023,7 @@ $('btn-reset').addEventListener('click',function(){
 $('btn-add').addEventListener('click',function(){
   var id='n-'+Date.now().toString(36);
   state.blocks[id]={parts:[newPart('','Nuevo curso','libre')],joins:[]};
-  state.lanes.extra.push(id);save();render();openPanel(id,0);
+  state.lanes.extra.push(id);save();render();renderMinorBar();openPanel(id,0);
   var el=board.querySelector(qb(id));if(el&&el.scrollIntoView)el.scrollIntoView({block:'nearest'});
   var nm=$('f-name');if(nm){nm.focus();nm.select()}
 });
@@ -704,9 +1031,22 @@ $('btn-add').addEventListener('click',function(){
 if(STATIC){
   document.documentElement.classList.add('static');
   $('btn-add').hidden=true;
-  $('intro').textContent='Haz clic en un curso para abrir su ficha con créditos, prerrequisitos, restricciones y equivalencias. El ordenamiento de la malla es fijo y los cambios que hagas en las fichas se guardan solo en tu navegador.';
+  $('intro').textContent='Haz clic en un curso para abrir su ficha con créditos, prerrequisitos, restricciones y equivalencias. El ordenamiento de la malla es fijo. Elige un minor para escoger sus cursos en los bloques Curso de Minor, y lo que cambies se guarda solo en tu navegador.';
 }
+(function(){
+  var ms=$('minor-select');
+  ms.appendChild(h('option',{value:'',text:'Sin minor seleccionado'}));
+  MINORS.forEach(function(m){ms.appendChild(h('option',{value:m.id,text:m.name}))});
+  ms.addEventListener('change',function(){
+    state.minor.id=MINOR_IDS.indexOf(ms.value)>=0?ms.value:'';
+    var rm=enforceMinor();
+    save();render();reselect();renderMinorBar();
+    if(sel&&state.blocks[sel.id])renderPanel();
+    if(rm.length)setStatus(removedMsg(rm),true);
+  });
+})();
 render();
+renderMinorBar();
 if(migrated&&storageOK)persist();
 if(!storageOK)setStatus('Este navegador no permite guardar. Exporta el JSON para conservar los cambios.');
 })();
