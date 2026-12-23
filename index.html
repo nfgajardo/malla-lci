@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Malla Licenciatura en Ciencias de la Ingeniería</title>
+<meta name="description" content="Malla curricular interactiva de la Licenciatura en Ciencias de la Ingeniería UC, con bloques arrastrables por semestre y fichas de curso con prerrequisitos, restricciones y equivalencias del Catálogo UC.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Archivo+Narrow:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{/* layout: ocho carriles de semestre + carril inferior, ficha lateral fija a la derecha */
+--bg:#F1F3F7;--surface:#FFFFFF;--lane:#E6EAF1;--ink:#152033;--muted:#566275;--line:#D3D9E3;--accent:#0B4F9E;--on-accent:#FFFFFF;--danger:#B3261E;
+--c-basicas:#F7C600;--f-basicas:#1F1A00;--c-major:#CF4319;--f-major:#FFFFFF;--c-fundamentos:#2F74B5;--f-fundamentos:#FFFFFF;--c-minor:#D3E135;--f-minor:#1E2200;
+--c-general:#686EBC;--f-general:#FFFFFF;--c-libre:#A9CDEB;--f-libre:#0F2233;--c-hito:#C5C9D1;--f-hito:#1A2130;--join:#FFF6C2;--f-join:#3A3300;
+--display:"Archivo Narrow","Arial Narrow","Helvetica Neue",Arial,sans-serif;--body:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0F141C;--surface:#182029;--lane:#141B24;--ink:#E7ECF3;--muted:#9BA7B8;--line:#2B3645;--accent:#74B0F2;--on-accent:#08182B;--danger:#F2877E;
+--c-basicas:#DDB100;--c-major:#C24A26;--c-fundamentos:#2C6BA8;--c-minor:#B7C534;--c-general:#5F65B0;--c-libre:#8AB3D6;--c-hito:#8D95A3;--f-hito:#0F141C;--join:#3A3620;--f-join:#F1E7A6}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0F141C;--surface:#182029;--lane:#141B24;--ink:#E7ECF3;--muted:#9BA7B8;--line:#2B3645;--accent:#74B0F2;--on-accent:#08182B;--danger:#F2877E;
+--c-basicas:#DDB100;--c-major:#C24A26;--c-fundamentos:#2C6BA8;--c-minor:#B7C534;--c-general:#5F65B0;--c-libre:#8AB3D6;--c-hito:#8D95A3;--f-hito:#0F141C;--join:#3A3620;--f-join:#F1E7A6}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.45 var(--body)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:7px 12px;font-weight:600;font-size:14px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.danger{color:var(--danger)}
+.btn.small{padding:4px 9px;font-size:13px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:18px 20px 12px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+.top h1{margin:0;font:700 26px/1.1 var(--display);letter-spacing:.02em;text-transform:uppercase;text-wrap:balance}
+.top p{margin:4px 0 0;color:var(--muted);max-width:65ch}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.status{flex-basis:100%;margin:0;color:var(--muted);font-size:13px;text-align:right}
+</style>
+<header class="top">
+  <div>
+    <h1>Licenciatura en Ciencias de la Ingeniería</h1>
+    <p>Arrastra un bloque para cambiarlo de semestre o de posición. Haz clic en un curso para abrir su ficha y editarla. En pantallas táctiles, mantén presionado el bloque antes de arrastrar.</p>
+  </div>
+  <div class="tools">
+    <button class="btn" id="btn-add" type="button">Agregar bloque</button>
+    <button class="btn primary" id="btn-export" type="button">Exportar JSON</button>
+    <button class="btn" id="btn-import" type="button">Importar JSON</button>
+    <button class="btn" id="btn-reset" type="button">Restablecer malla</button>
+    <p class="status" id="status" role="status">Los cambios se guardan en este navegador.</p>
+  </div>
+</header>
+
+<style>
+.legend{padding:0 20px 12px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px;color:var(--muted)}
+.legend .key{display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+.legend .sw{width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,.18)}
+.legend .dot{width:8px;height:8px;border-radius:50%;background:var(--ink)}
+</style>
+<div class="legend" id="legend" aria-label="Categorías de la malla"></div>
+
+<style>
+.work{display:flex;gap:16px;align-items:flex-start;padding:0 20px 28px}
+.board-wrap{flex:1 1 auto;min-width:0;overflow-x:auto;padding-bottom:6px}
+.board{display:grid;grid-template-columns:repeat(8,minmax(132px,1fr));gap:8px;min-width:1112px}
+.lane{background:var(--lane);border:1px solid var(--line);border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.lane.over{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.lane-head{display:flex;flex-direction:column;align-items:center;gap:0;padding:2px 2px 4px}
+.lane-head b{font:700 14px/1.2 var(--display);letter-spacing:.06em;text-transform:uppercase}
+.lane-head span{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.lane-list{display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:64px}
+.lane.extra{grid-column:1/-1}
+.lane.extra .lane-head{flex-direction:row;gap:10px;align-items:baseline;justify-content:flex-start;padding-left:4px}
+.lane.extra .lane-list{flex-direction:row;flex-wrap:wrap;min-height:60px}
+.lane.extra .block{width:140px}
+.block{position:relative;border-radius:5px;overflow:hidden;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 1px 0 rgba(0,0,0,.18);display:flex;flex-direction:column}
+.block:hover{box-shadow:0 0 0 2px var(--ink)}
+.block.selected{box-shadow:0 0 0 3px var(--accent),0 0 0 5px var(--surface)}
+.block.placeholder{opacity:.28}
+.block.ghost{position:fixed;z-index:50;pointer-events:none;margin:0;box-shadow:0 10px 24px rgba(0,0,0,.35);cursor:grabbing}
+.part{position:relative;min-height:60px;padding:7px 4px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:1px;font-family:var(--display);text-transform:uppercase;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
+.part .code{font-weight:500;font-size:12px;letter-spacing:.03em;opacity:.92;overflow-wrap:anywhere;max-width:100%}
+.part .name{font-weight:700;font-size:12.5px;line-height:1.15;letter-spacing:0;max-width:100%}
+.part .cr{font-weight:600;font-size:11px;opacity:.9;font-variant-numeric:tabular-nums;text-transform:none}
+.part.has-info::after{content:"";position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:currentColor}
+[data-cat="basicas"]{background:var(--c-basicas);color:var(--f-basicas)}
+[data-cat="major"]{background:var(--c-major);color:var(--f-major)}
+[data-cat="fundamentos"]{background:var(--c-fundamentos);color:var(--f-fundamentos)}
+[data-cat="minor"]{background:var(--c-minor);color:var(--f-minor)}
+[data-cat="general"]{background:var(--c-general);color:var(--f-general)}
+[data-cat="libre"]{background:var(--c-libre);color:var(--f-libre)}
+[data-cat="hito"]{background:var(--c-hito);color:var(--f-hito)}
+.join{background:var(--join);color:var(--f-join);font:600 11px/1.2 var(--display);text-align:center;padding:2px 5px;letter-spacing:.04em}
+html.dragging,html.dragging *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
+</style>
+<main class="work" id="work">
+  <div class="board-wrap" id="board-wrap">
+    <div class="board" id="board" aria-label="Malla por semestre"></div>
+  </div>
+
+<style>
+.panel{flex:0 0 372px;width:372px;background:var(--surface);border:1px solid var(--line);border-radius:10px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;box-shadow:0 6px 22px rgba(10,25,50,.10)}
+.panel-head{position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--line);padding:12px 14px;display:flex;gap:10px;align-items:flex-start;z-index:1}
+.panel-head .ttl{flex:1 1 auto;min-width:0}
+.panel-head .chip{display:inline-block;font:600 11.5px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:3px}
+.panel-head h2{margin:6px 0 0;font:700 20px/1.15 var(--display);text-transform:uppercase;letter-spacing:.015em;overflow-wrap:anywhere;text-wrap:balance}
+.panel-head .sub{margin:2px 0 0;color:var(--muted);font-size:13px}
+.panel-body{padding:12px 14px 16px;display:flex;flex-direction:column;gap:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:600;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.fld{display:flex;flex-direction:column;gap:4px}
+.fld label,.sect{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.fld input,.fld select,.fld textarea,.xf input{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:7px 9px;min-width:0}
+.fld textarea{min-height:108px;resize:vertical;line-height:1.4}
+.fld textarea.short{min-height:0;font-size:13.5px}
+.hint a{color:var(--accent);font-weight:600}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.xf{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) auto;gap:6px;align-items:center}
+.xlist{display:flex;flex-direction:column;gap:6px}
+.hr{height:1px;background:var(--line);margin:2px 0}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hint{margin:0;color:var(--muted);font-size:12.5px}
+@media (max-width:900px){
+  .panel{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:72%;border-radius:14px 14px 0 0;z-index:40;box-shadow:0 -8px 30px rgba(0,0,0,.3)}
+  .work.with-panel{padding-bottom:60vh}
+}
+</style>
+  <aside class="panel" id="panel" aria-label="Ficha del curso" hidden>
+    <div class="panel-head">
+      <div class="ttl">
+        <span class="chip" id="p-chip"></span>
+        <h2 id="p-title"></h2>
+        <p class="sub" id="p-sub"></p>
+      </div>
+      <button class="btn small" id="p-close" type="button">Cerrar</button>
+    </div>
+    <div class="panel-body" id="p-body"></div>
+  </aside>
+</main>
+
+<style>
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:0;width:min(560px,calc(100% - 32px));box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,16,26,.55)}
+.dlg{padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.dlg h2{margin:0;font:700 19px/1.2 var(--display);text-transform:uppercase;letter-spacing:.03em}
+.dlg p{margin:0;color:var(--muted)}
+.dlg textarea{width:100%;min-height:170px;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:8px;font:12.5px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;resize:vertical}
+.dlg .err{color:var(--danger);font-weight:600}
+.dlg .acts{justify-content:flex-end}
+</style>
+<dialog id="dlg" aria-labelledby="dlg-title"><div class="dlg" id="dlg-body"></div></dialog>
+
+<script>
+(function(){
+'use strict';
+
+var KEY='malla-lci-uc-v1';
+var CATS=[
+  ['basicas','Ciencias básicas'],
+  ['major','Major'],
+  ['fundamentos','Ingeniería y exploración'],
+  ['minor','Minor'],
+  ['general','Formación general'],
+  ['libre','Libre'],
+  ['hito','Hitos']
+];
+var CAT_IDS=CATS.map(function(c){return c[0]});
+var CAT_LABEL={};CATS.forEach(function(c){CAT_LABEL[c[0]]=c[1]});
+var LANES=[];
+for(var n=1;n<=8;n++)LANES.push({id:'s'+n,label:'Semestre '+n});
+LANES.push({id:'extra',label:'Fuera de semestre'});
+var LANE_LABEL={};LANES.forEach(function(l){LANE_LABEL[l.id]=l.label});
+
+/* Transcripción de la malla original. Cada bloque alterna cursos y conectores (Y, O o una condición). */
+var SOURCE=[
+ ['s1',[
+  [['MAT1610','Cálculo I','basicas']],
+  [['QIM100E','Química para Ingeniería','basicas']],
+  [['MAT1203','Álgebra Lineal','basicas']],
+  [['ING1004','Desafíos de la Ingeniería','fundamentos']],
+  [['FIL2001','Filosofía, ¿para qué?','general']]
+ ]],
+ ['s2',[
+  [['MAT1620','Cálculo II','basicas']],
+  [['FIS1514/ICE1514','Dinámica','basicas'],'Y',['FIS0154','Laboratorio de Dinámica','basicas']],
+  [['IIC1103','Introducción a la Programación','fundamentos']],
+  [['','Optativo Biológico**','basicas'],'O',['','Optativo de Exploración Major','fundamentos']],
+  [['','Formación Teológica','general']]
+ ]],
+ ['s3',[
+  [['MAT1630','Cálculo III','basicas']],
+  [['FIS1523/IIQ1003/ICM1003/IIQ103H','Termodinámica','basicas'],'Y',['FIS0152','Laboratorio de Termodinámica','basicas']],
+  [['MAT1640','Ecuaciones Diferenciales','basicas']],
+  [['','Optativo Biológico**','basicas'],'Si fue cursado Optativo Biológico, tomar',['','Optativo de Exploración Major','fundamentos']],
+  [['FG*','Ecología Integral / Sustentabilidad','general']]
+ ]],
+ ['s4',[
+  [['EYP1113','Probabilidades y Estadística','basicas']],
+  [['FIS1533','Electricidad y Magnetismo','basicas'],'O',['IEE1533','Fundamentos de Teoría Electromagnética','basicas'],'Y',['FIS0153','Laboratorio de Electricidad y Magnetismo','basicas']],
+  [['ICS1513','Introducción a la Economía','fundamentos']],
+  [['QIM200','Química Orgánica Fundamental','major']],
+  [['FG*','Área Humanidades','general']]
+ ]],
+ ['s5',[
+  [['IIQ2043','Fisicoquímica','major']],
+  [['','Curso de Minor','minor']],
+  [['ING2030','Investigación, Innovación y Emprendimiento','fundamentos']],
+  [['','Optativo de Fundamentos de Ciencias o Ingeniería','fundamentos'],'O',['','Investigación en Pregrado','fundamentos']],
+  [['FG*','Área Salud y Bienestar','general']]
+ ]],
+ ['s6',[
+  [['IIQ2133','Procesos Químicos','major']],
+  [['QIM202','Bioquímica General','major'],'O',['BIO228C','Bioquímica y Genética Molecular','major']],
+  [['IIQ2003','Fenómenos de Transporte','major']],
+  [['','Curso de Minor','minor']],
+  [['FG*','Área Ciencias Sociales','general']]
+ ]],
+ ['s7',[
+  [['IIQ2013','Operaciones Unitarias I','major']],
+  [['','Curso de Minor','minor']],
+  [['IIQ2023','Operaciones Unitarias II','major']],
+  [['','Curso de Minor','minor']],
+  [['FG*','Área Artes','general']]
+ ]],
+ ['s8',[
+  [['IIQ2243','Capstone Major Diseño de Procesos Químicos','major']],
+  [['IIQ2113','Diseño de Reactores','major']],
+  [['IIQ2313','Dinámica y Control de Procesos','major']],
+  [['','Curso de Minor','minor']],
+  [['','Libre***','libre']]
+ ]],
+ ['extra',[
+  [['','Práctica I','hito']],
+  [['','Examen de Competencias','hito']]
+ ]]
+];
+
+/* Datos de catalogo.uc.cl (vista Prerrequisitos y Restricciones), consultados el 2026-12-11. */
+var CAT_DATE='2026-12-11',CAT_DATE_TXT='11-12-2026';
+var CAT_URL='https://catalogo.uc.cl/index.php?tmpl=component&option=com_catalogo&view=requisitos&sigla=';
+var CATALOG={"MAT1610":{"cr":"10","pre":"MAT1000 o MAT1107","rel":"o","res":"(Programa=Lic en Fisica) o (Programa=Lic en Astronomia) o (Carrera=Ingenieria) o (Programa=Lic en Astronomia) o (Carrera=Ingenieria Comercial) o (Programa=Edu Med Fisica) o (Programa=Edu Med Fisica)","eq":"(MAT1114 o MAT1116)"},"MAT1620":{"cr":"10","pre":"MAT1610","rel":"No tiene","res":"No tiene","eq":"(MAT1512)"},"MAT1630":{"cr":"10","pre":"MAT1203 y MAT1620","rel":"No tiene","res":"No tiene","eq":"(MAT1523 o MAT230E o MLM1130)"},"MAT1640":{"cr":"10","pre":"(MAT1203 y MAT1620) o (MAT1126 y MAT1203) o (MAT1216 y MAT1620) o (MAT1126 y MAT1216)","rel":"No tiene","res":"No tiene","eq":"(MAT1532 o MLM1500)"},"MAT1203":{"cr":"10","pre":"No tiene","rel":"No tiene","res":"(Carrera=Ingenieria) o (Carrera=Lic en Fisica) o (Carrera=Lic en Astronomia) o (Carrera=Lic en Astronomia) o (Carrera=Ped Edu Media Fisica)","eq":"(MAT1202 o MAT1214 o MAT1216)"},"QIM100E":{"cr":"10","pre":"No tiene","rel":"No tiene","res":"(Escuela=Ingenieria) o (Programa=Lic en Ing Cs de Datos) o (Programa=Lic Ccnn y Matematic)","eq":"No tiene"},"EYP1113":{"cr":"10","pre":"MAT1523 o MAT1630","rel":"No tiene","res":"No tiene","eq":"(EYP1112 o EYP2113)"},"FIS1514":{"cr":"10","pre":"FIS0154(c) y MAT1203(c) y MAT1610","rel":"o","res":"(Programa=Lic en Ing Cs de Datos) o (Programa=Ing en Ciencia Comput)","eq":"(FIS1513 o ICE1513 o ICE1514)"},"ICE1514":{"cr":"10","pre":"FIS0154(c) y MAT1610 y (MAT1203(c) o IMT2210)","rel":"No tiene","res":"No tiene","eq":"(FIS1513 o FIS1514 o ICE1513)"},"FIS0154":{"cr":"0","pre":"FIS1514(c) o ICE1514(c) o FIS1513(c) o ICE1513(c) o ICE1003(c) o ICM1022(c) o FIS154D(c)","rel":"No tiene","res":"No tiene","eq":"(FIS0151)"},"FIS1523":{"cr":"10","pre":"(FIS0152(c) y FIS1514 y MAT1630(c)) o (FIS0152(c) y FIS1512 y ING1011 y MAT1512) o (FIS0152(c) y FIS1512 y IPP1000 y MAT1512) o (FIS0152 y FIS1512 y ING1011 y QIM100) o (FIS0152 y FIS1512 y IPP1000 y QIM100)","rel":"o","res":"(Programa=Lic en Ing Cs de Datos) o (Programa=Ing en Ciencia Comput)","eq":"(FIS1522 o ICM1003 o IIQ1002 o IIQ1003 o IIQ103H)"},"IIQ1003":{"cr":"10","pre":"(FIS0152(c) y FIS1514 y MAT1630(c)) o (IMT2220 y IMT2230)","rel":"No tiene","res":"No tiene","eq":"(FIS1522 o FIS1523 o ICM1003 o IIQ1002 o IIQ103H)"},"ICM1003":{"cr":"10","pre":"FIS0152(c) y (FIS1514 o ICE1514 o FIS1513 o ICE1513) y (MAT1523(c) o MAT1630(c) o MAT230E(c) o MLM1130(c)) o (IMT2220 y IMT2230)","rel":"No tiene","res":"No tiene","eq":"(FIS1523 o IIQ1003 o IIQ103H)"},"IIQ103H":{"cr":"10","pre":"FIS0152(c) y (FIS1514 o ICE1514 o FIS1513 o ICE1513) y (MAT1630(c) o MAT1523(c) o MAT230E(c) o MLM1130(c)) o (IMT2220 y IMT2230)","rel":"No tiene","res":"No tiene","eq":"(FIS1523 o ICM1003 o IIQ1003)"},"FIS0152":{"cr":"0","pre":"(FIS1523(c) o IIQ1003(c) o ICM1003(c) o IIQ103H(c))","rel":"No tiene","res":"No tiene","eq":"No tiene"},"FIS1533":{"cr":"10","pre":"FIS0153(c) y FIS1514 y MAT1630","rel":"o","res":"(Programa=Lic en Ing Cs de Datos) o (Programa=Ing en Ciencia Comput)","eq":"(FIS1532 o FIZ0221)"},"IEE1533":{"cr":"10","pre":"FIS0153(c) y (FIS1514 o ICE1514 o FIS1513 o ICE1513) y (MAT1630 o MAT1523 o MAT230E o MLM1130)","rel":"No tiene","res":"No tiene","eq":"No tiene"},"FIS0153":{"cr":"0","pre":"FIS1533(c) o FIS1532(c) o FIZ0221(c) o IEE1533(c)","rel":"No tiene","res":"No tiene","eq":"No tiene"},"IIQ2043":{"cr":"10","pre":"(FIS1523 o IIQ1003 o ICM1003 o FIZ0211) y (QIM100A o QIM100E)","rel":"No tiene","res":"No tiene","eq":"(IIQ1012)"},"IIQ2133":{"cr":"10","pre":"(FIS1523 y QIM100A) o (IIQ1003 y QIM100A) o (ICM1003 y QIM100A) o (FIZ0211 y QIM100A) o (FIZ1523 y QIM100E) o (IIQ1003 y QIM100E) o (IIQ103H y QIM100E) o (ICM1003 y QIM100E) o (FIZ0211 y QIM100E) o (IIQ103H y QIM100A) o QIM115","rel":"No tiene","res":"No tiene","eq":"(IIQ1112)"},"IIQ2013":{"cr":"10","pre":"IIQ2003 o QIM115","rel":"No tiene","res":"No tiene","eq":"(IIQ1210 o IIQ2012 o IIQ213Q)"},"IIQ2243":{"cr":"10","pre":"(IIQ2023 y IIQ2683) o (IIQ2023 y IIQ3683) o (IIQ2673 y IIQ2683) o (IIQ2673 y IIQ3683) o (IIQ2013 y IIQ2023 y IIQ2113(c)) o (IIQ2013 y IIQ2113(c) y IIQ2673)","rel":"o","res":"(Programa=Doct Cs Ingenieria) o (Programa=Mag Ingenieria) o (Programa=Mag en Cs Ingenieria)","eq":"No tiene"},"IIQ2113":{"cr":"10","pre":"IIQ1112(c) o IIQ2133(c)","rel":"No tiene","res":"No tiene","eq":"(IIQ2112)"},"IIQ2003":{"cr":"10","pre":"MAT1630 y MAT1640","rel":"No tiene","res":"No tiene","eq":"(IIQ2002)"},"IIQ2023":{"cr":"10","pre":"(IIQ2003 o IIQ2002) y (IIQ2043 o IIQ1012)","rel":"No tiene","res":"No tiene","eq":"(IIQ1220 o IIQ2022 o IIQ223Q)"},"IIQ2313":{"cr":"10","pre":"(IIQ2013 y IIQ2113(c)) o (IIQ2023 y IIQ2113(c)) o (IIQ2673(c) y IIQ2683(c)) o (IIQ2673(c) y IIQ3683(c)) o (IIQ2113(c) y IIQ2673)","rel":"No tiene","res":"No tiene","eq":"(IIQ2312)"},"QIM202":{"cr":"10","pre":"QIM200 o QIM103A o QIM201G o QIM201A","rel":"No tiene","res":"No tiene","eq":"(QIM117 o QUM1001 o QUM1002)"},"BIO228C":{"cr":"10","pre":"BIO151C o BIO151E o QIM200 o QIM200P","rel":"y","res":"(Nivel=Pregrado)","eq":"(BIO228 o BIO288)"},"QIM200":{"cr":"10","pre":"QIM100 o QUG1002 o QUG1001 o QIM100A o QIM100E o QIM100B o QIM101C o (QIM100 y QIM101)","rel":"No tiene","res":"No tiene","eq":"(QUO1001 o QUO1003)"},"ING1004":{"cr":"10","pre":"No tiene","rel":"No tiene","res":"No tiene","eq":"(ING1003)"},"IIC1103":{"cr":"10","pre":"No tiene","rel":"No tiene","res":"No tiene","eq":"(IIC1102)"},"ICS1513":{"cr":"10","pre":"MAT1620(c) o (IMT2220)","rel":"No tiene","res":"No tiene","eq":"(ICS1502)"},"ING2030":{"cr":"10","pre":"No tiene","rel":"No tiene","res":"No tiene","eq":"(IIE2001)"},"FIL2001":{"cr":"10","pre":"No tiene","rel":"No tiene","res":"(Nivel = Pregrado)","eq":"(FIL183 o FIL184 o FIL184A)"}};
+var CAT_MAP=[['prereq','pre'],['rel','rel'],['restr','res'],['equiv','eq']];
+function siglasOf(p){return String(p.code||'').split('/').map(function(x){return x.trim().toUpperCase()}).filter(function(x){return Object.prototype.hasOwnProperty.call(CATALOG,x)})}
+function catValue(sg,key){
+  if(sg.length===1)return CATALOG[sg[0]][key];
+  return sg.map(function(x){return x+' → '+CATALOG[x][key]}).join('\n');
+}
+function fillFromCatalog(p,force){
+  var sg=siglasOf(p);if(!sg.length)return false;
+  CAT_MAP.forEach(function(m){if(force||!p[m[0]])p[m[0]]=catValue(sg,m[1])});
+  var cr=sg.map(function(x){return CATALOG[x].cr});
+  if((force||!p.credits)&&cr.every(function(x){return x===cr[0]}))p.credits=cr[0];
+  return true;
+}
+function applyCatalog(st){
+  if(st.cat===CAT_DATE)return false;
+  Object.keys(st.blocks).forEach(function(id){st.blocks[id].parts.forEach(function(p){fillFromCatalog(p,false)})});
+  st.cat=CAT_DATE;return true;
+}
+function newPart(code,name,cat){return {code:code||'',name:name||'',cat:cat||'libre',credits:'',prereq:'',rel:'',restr:'',equiv:'',notes:'',fields:[]}}
+function makeDefault(){
+  var st={version:1,lanes:{},blocks:{}};
+  SOURCE.forEach(function(entry){
+    var lane=entry[0];st.lanes[lane]=[];
+    entry[1].forEach(function(spec,i){
+      var id=lane+'-'+(i+1),b={parts:[],joins:[]};
+      spec.forEach(function(x){if(typeof x==='string')b.joins.push(x);else b.parts.push(newPart(x[0],x[1],x[2]))});
+      st.blocks[id]=b;st.lanes[lane].push(id);
+    });
+  });
+  applyCatalog(st);
+  return st;
+}
+function str(v){return v==null?'':String(v)}
+function normalize(raw){
+  if(!raw||typeof raw!=='object'||!raw.blocks||typeof raw.blocks!=='object'||!raw.lanes||typeof raw.lanes!=='object')return null;
+  var out={version:1,cat:str(raw.cat),lanes:{},blocks:{}};
+  Object.keys(raw.blocks).forEach(function(id){
+    var b=raw.blocks[id];
+    if(!b||!Array.isArray(b.parts)||!b.parts.length)return;
+    out.blocks[id]={
+      parts:b.parts.map(function(p){p=p||{};return {
+        code:str(p.code),name:str(p.name),cat:CAT_IDS.indexOf(p.cat)>=0?p.cat:'libre',
+        credits:str(p.credits),prereq:str(p.prereq),rel:str(p.rel),restr:str(p.restr),equiv:str(p.equiv),notes:str(p.notes),
+        fields:Array.isArray(p.fields)?p.fields.map(function(f){f=f||{};return {k:str(f.k),v:str(f.v)}}):[]
+      }}),
+      joins:b.parts.slice(1).map(function(_,i){return (Array.isArray(b.joins)&&str(b.joins[i]))||'O'})
+    };
+  });
+  if(!Object.keys(out.blocks).length)return null;
+  var seen={};
+  LANES.forEach(function(l){
+    var src=Array.isArray(raw.lanes[l.id])?raw.lanes[l.id]:[];
+    out.lanes[l.id]=src.filter(function(id){if(!out.blocks[id]||seen[id])return false;seen[id]=1;return true});
+  });
+  Object.keys(out.blocks).forEach(function(id){if(!seen[id])out.lanes.extra.push(id)});
+  return out;
+}
+
+var state=null,storageOK=true;
+try{var saved=localStorage.getItem(KEY);if(saved)state=normalize(JSON.parse(saved))}catch(e){storageOK=false}
+if(!state)state=makeDefault();
+var migrated=applyCatalog(state);
+
+var $=function(id){return document.getElementById(id)};
+var board=$('board'),boardWrap=$('board-wrap'),work=$('work'),panel=$('panel'),pBody=$('p-body'),statusEl=$('status'),dlg=$('dlg'),dlgBody=$('dlg-body');
+var sel=null,saveTimer=null;
+
+function h(tag,attrs){
+  var el=document.createElement(tag),i,k;
+  if(attrs)for(k in attrs){
+    if(k==='text')el.textContent=attrs[k];
+    else if(k==='cls')el.className=attrs[k];
+    else if(k.slice(0,2)==='on')el.addEventListener(k.slice(2),attrs[k]);
+    else if(attrs[k]!==false&&attrs[k]!=null)el.setAttribute(k,attrs[k]);
+  }
+  for(i=2;i<arguments.length;i++){var c=arguments[i];if(c!=null)el.appendChild(typeof c==='string'?document.createTextNode(c):c)}
+  return el;
+}
+function qb(id){return '.block[data-id="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]'}
+function setStatus(msg){statusEl.textContent=msg}
+function persist(){
+  try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true;setStatus('Cambios guardados en este navegador.')}
+  catch(e){storageOK=false;setStatus('Este navegador no permite guardar. Exporta el JSON para conservar los cambios.')}
+}
+function save(){clearTimeout(saveTimer);saveTimer=setTimeout(persist,250)}
+
+function num(v){var x=parseFloat(String(v).replace(',','.'));return isFinite(x)?x:0}
+function blockCredits(b){var s=0;b.parts.forEach(function(p,i){if(i===0||b.joins[i-1]==='Y')s+=num(p.credits)});return s}
+function hasInfo(p){return !!(p.credits||p.prereq||p.rel||p.restr||p.equiv||p.notes||(p.fields&&p.fields.some(function(f){return f.k||f.v})))}
+function laneOf(id){for(var i=0;i<LANES.length;i++){if(state.lanes[LANES[i].id].indexOf(id)>=0)return LANES[i].id}return null}
+
+/* ---------- Leyenda ---------- */
+(function(){
+  var lg=$('legend');
+  CATS.forEach(function(c){lg.appendChild(h('span',{cls:'key'},h('span',{cls:'sw','data-cat':c[0]}),c[1]))});
+  lg.appendChild(h('span',{cls:'key'},h('span',{cls:'dot'}),'Ficha con datos'));
+  lg.appendChild(h('span',{text:'Categorías asignadas según los colores de la malla original.'}));
+})();
+
+/* ---------- Tablero ---------- */
+function blockEl(id){
+  var b=state.blocks[id];
+  var el=h('div',{cls:'block'+(sel&&sel.id===id?' selected':''),'data-id':id,tabindex:'0',role:'button'});
+  var names=[];
+  b.parts.forEach(function(p,i){
+    if(i>0)el.appendChild(h('div',{cls:'join',text:b.joins[i-1]}));
+    var part=h('div',{cls:'part'+(hasInfo(p)?' has-info':''),'data-cat':p.cat,'data-i':String(i)});
+    if(p.code)part.appendChild(h('span',{cls:'code',text:p.code}));
+    part.appendChild(h('span',{cls:'name',text:p.name||'Sin nombre'}));
+    if(p.credits)part.appendChild(h('span',{cls:'cr',text:p.credits+' cr'}));
+    el.appendChild(part);
+    names.push((p.code?p.code+' ':'')+p.name);
+  });
+  el.setAttribute('aria-label',names.join(', ')+'. Abrir ficha.');
+  return el;
+}
+function laneMeta(lid){
+  var ids=state.lanes[lid],cr=0,all=true;
+  ids.forEach(function(id){var b=state.blocks[id];cr+=blockCredits(b);if(!String(b.parts[0].credits).trim())all=false});
+  var t=ids.length+(ids.length===1?' bloque':' bloques');
+  if(cr>0)t+=' · '+(Math.round(cr*10)/10)+(all?' cr':' cr cargados');
+  return t;
+}
+function updateLaneHeads(){
+  LANES.forEach(function(l){var m=board.querySelector('.lane[data-lane="'+l.id+'"] .lane-head span');if(m)m.textContent=laneMeta(l.id)});
+}
+function render(){
+  var frag=document.createDocumentFragment();
+  LANES.forEach(function(l){
+    var list=h('div',{cls:'lane-list'});
+    state.lanes[l.id].forEach(function(id){list.appendChild(blockEl(id))});
+    frag.appendChild(h('section',{cls:'lane'+(l.id==='extra'?' extra':''),'data-lane':l.id,'aria-label':l.label},
+      h('div',{cls:'lane-head'},h('b',{text:l.label}),h('span',{text:laneMeta(l.id)})),list));
+  });
+  board.replaceChildren(frag);
+}
+function refreshBlock(id){
+  var old=board.querySelector(qb(id));
+  if(old)old.replaceWith(blockEl(id));
+  updateLaneHeads();
+}
+
+/* ---------- Ficha lateral ---------- */
+function openPanel(id,partIdx){
+  if(!state.blocks[id])return;
+  var prev=board.querySelector('.block.selected');if(prev)prev.classList.remove('selected');
+  sel={id:id,part:Math.min(partIdx||0,state.blocks[id].parts.length-1)};
+  var cur=board.querySelector(qb(id));if(cur)cur.classList.add('selected');
+  renderPanel();
+}
+function closePanel(){
+  var id=sel&&sel.id;sel=null;panel.hidden=true;work.classList.remove('with-panel');
+  var el=id&&board.querySelector(qb(id));
+  if(el){el.classList.remove('selected');el.focus({preventScroll:true})}
+}
+function updatePanelHead(){
+  var b=state.blocks[sel.id],p=b.parts[sel.part],chip=$('p-chip');
+  chip.setAttribute('data-cat',p.cat);chip.textContent=CAT_LABEL[p.cat];
+  $('p-title').textContent=p.name||'Sin nombre';
+  var lane=laneOf(sel.id);
+  $('p-sub').textContent=(p.code?p.code+' · ':'')+(LANE_LABEL[lane]||'');
+}
+function field(id,label,control){control.id=id;return h('div',{cls:'fld'},h('label',{for:id,text:label}),control)}
+function bind(control,part,prop,after){
+  control.addEventListener('input',function(){part[prop]=control.value;save();refreshBlock(sel.id);updatePanelHead();if(after)after()});
+}
+function renderPanel(){
+  var b=state.blocks[sel.id],p=b.parts[sel.part];
+  panel.hidden=false;work.classList.add('with-panel');
+  updatePanelHead();
+  var body=document.createDocumentFragment();
+
+  if(b.parts.length>1){
+    var tabs=h('div',{cls:'tabs',role:'tablist','aria-label':'Cursos de este bloque'});
+    b.parts.forEach(function(q,i){
+      tabs.appendChild(h('button',{type:'button',role:'tab','aria-selected':String(i===sel.part),text:q.code||q.name||('Curso '+(i+1)),
+        onclick:function(){sel.part=i;renderPanel()}}));
+    });
+    body.appendChild(tabs);
+    body.appendChild(h('p',{cls:'hint',text:'Este bloque agrupa '+b.parts.length+' cursos unidos por '+b.joins.map(function(j){return '«'+j+'»'}).join(' y ')+'. Cada curso tiene su propia ficha.'}));
+  }
+
+  var iCode=h('input',{type:'text',autocomplete:'off'});iCode.value=p.code;bind(iCode,p,'code');
+  var iCred=h('input',{type:'text',inputmode:'decimal',autocomplete:'off',placeholder:'p. ej. 10'});iCred.value=p.credits;bind(iCred,p,'credits');
+  body.appendChild(h('div',{cls:'row2'},field('f-code','Sigla',iCode),field('f-credits','Créditos',iCred)));
+
+  var iName=h('input',{type:'text',autocomplete:'off'});iName.value=p.name;bind(iName,p,'name');
+  body.appendChild(field('f-name','Nombre',iName));
+
+  var sCat=h('select');
+  CATS.forEach(function(c){var o=h('option',{value:c[0],text:c[1]});if(c[0]===p.cat)o.selected=true;sCat.appendChild(o)});
+  sCat.addEventListener('change',function(){p.cat=sCat.value;save();refreshBlock(sel.id);updatePanelHead()});
+  body.appendChild(field('f-cat','Categoría',sCat));
+
+  var sg=siglasOf(p);
+  body.appendChild(h('div',{cls:'hr'}));
+  body.appendChild(h('div',{cls:'sect',text:'Requisitos según Catálogo UC'}));
+  if(sg.length){
+    var src=h('p',{cls:'hint'},'Consultado en catalogo.uc.cl el '+CAT_DATE_TXT+'. La marca (c) indica correquisito. Fuente ');
+    sg.forEach(function(x,i){if(i)src.appendChild(document.createTextNode(', '));src.appendChild(h('a',{href:CAT_URL+encodeURIComponent(x),target:'_blank',rel:'noopener',text:x}))});
+    src.appendChild(document.createTextNode('.'));
+    body.appendChild(src);
+  }else{
+    body.appendChild(h('p',{cls:'hint',text:'Este curso no tiene una sigla consultada en el catálogo, por lo que los campos quedan para completar a mano.'}));
+  }
+  var area=function(id,label,prop,min){
+    var v=p[prop]||'',rows=Math.min(10,Math.max(min,Math.ceil(v.length/36)+v.split('\n').length-1));
+    var t=h('textarea',{cls:'short',rows:String(rows),spellcheck:'false'});t.value=v;bind(t,p,prop);
+    body.appendChild(field(id,label,t));
+  };
+  area('f-prereq','Prerrequisitos','prereq',2);
+  area('f-rel','Relación entre prerrequisitos y restricciones','rel',1);
+  area('f-restr','Restricciones','restr',2);
+  area('f-equiv','Equivalencias','equiv',1);
+  if(sg.length)body.appendChild(h('div',{cls:'acts'},h('button',{type:'button',cls:'btn small',text:'Restaurar datos del catálogo',
+    onclick:function(){fillFromCatalog(p,true);save();refreshBlock(sel.id);renderPanel()}})));
+  body.appendChild(h('div',{cls:'hr'}));
+
+  var tNotes=h('textarea',{placeholder:'Descripción, contenidos, observaciones'});tNotes.value=p.notes;bind(tNotes,p,'notes');
+  body.appendChild(field('f-notes','Descripción y notas',tNotes));
+
+  body.appendChild(h('div',{cls:'sect',text:'Campos adicionales'}));
+  var xl=h('div',{cls:'xlist'});
+  p.fields.forEach(function(f,i){
+    var k=h('input',{type:'text',id:'f-k-'+i,placeholder:'Campo','aria-label':'Nombre del campo '+(i+1)});k.value=f.k;
+    var v=h('input',{type:'text',id:'f-v-'+i,placeholder:'Valor','aria-label':'Valor del campo '+(i+1)});v.value=f.v;
+    k.addEventListener('input',function(){f.k=k.value;save();refreshBlock(sel.id)});
+    v.addEventListener('input',function(){f.v=v.value;save();refreshBlock(sel.id)});
+    xl.appendChild(h('div',{cls:'xf'},k,v,h('button',{type:'button',cls:'btn small','aria-label':'Quitar campo '+(i+1),text:'Quitar',
+      onclick:function(){p.fields.splice(i,1);save();refreshBlock(sel.id);renderPanel()}})));
+  });
+  if(!p.fields.length)xl.appendChild(h('p',{cls:'hint',text:'Agrega aquí cualquier dato propio, por ejemplo profesor, sección o enlace al programa.'}));
+  body.appendChild(xl);
+  body.appendChild(h('div',{cls:'acts'},h('button',{type:'button',cls:'btn small',text:'Agregar campo',
+    onclick:function(){p.fields.push({k:'',v:''});save();renderPanel();var last=$('f-k-'+(p.fields.length-1));if(last)last.focus()}})));
+
+  body.appendChild(h('div',{cls:'hr'}));
+  body.appendChild(h('div',{cls:'sect',text:'Posición del bloque'}));
+  var lane=laneOf(sel.id),sLane=h('select');
+  LANES.forEach(function(l){var o=h('option',{value:l.id,text:l.label});if(l.id===lane)o.selected=true;sLane.appendChild(o)});
+  sLane.addEventListener('change',function(){moveBlock(sel.id,sLane.value)});
+  body.appendChild(field('f-lane','Semestre',sLane));
+  body.appendChild(h('div',{cls:'acts'},
+    h('button',{type:'button',cls:'btn small',text:'Subir',onclick:function(){shiftBlock(sel.id,-1)}}),
+    h('button',{type:'button',cls:'btn small',text:'Bajar',onclick:function(){shiftBlock(sel.id,1)}})));
+
+  body.appendChild(h('div',{cls:'hr'}));
+  var del=h('div',{cls:'acts'});
+  var askDel=h('button',{type:'button',cls:'btn small danger',text:'Eliminar bloque',onclick:function(){
+    del.replaceChildren(
+      h('span',{cls:'hint',text:'Se elimina el bloque completo con sus fichas.'}),
+      h('button',{type:'button',cls:'btn small danger',text:'Confirmar eliminación',onclick:function(){removeBlock(sel.id)}}),
+      h('button',{type:'button',cls:'btn small',text:'Cancelar',onclick:function(){del.replaceChildren(askDel)}}));
+  }});
+  del.appendChild(askDel);body.appendChild(del);
+
+  pBody.replaceChildren(body);
+}
+function reselect(){var el=sel&&board.querySelector(qb(sel.id));if(el)el.classList.add('selected')}
+function moveBlock(id,toLane){
+  var from=laneOf(id);if(!from||from===toLane)return;
+  state.lanes[from].splice(state.lanes[from].indexOf(id),1);state.lanes[toLane].push(id);
+  save();render();reselect();if(sel)updatePanelHead();
+}
+function shiftBlock(id,d){
+  var arr=state.lanes[laneOf(id)],i=arr.indexOf(id),j=i+d;
+  if(j<0||j>=arr.length)return;
+  arr[i]=arr[j];arr[j]=id;save();render();reselect();
+}
+function removeBlock(id){
+  var l=laneOf(id);if(l)state.lanes[l].splice(state.lanes[l].indexOf(id),1);
+  delete state.blocks[id];sel=null;panel.hidden=true;work.classList.remove('with-panel');save();render();
+}
+$('p-close').addEventListener('click',closePanel);
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&sel&&!dlg.open&&!drag)closePanel()});
+
+/* ---------- Arrastre con encaje en grilla ---------- */
+var pend=null,drag=null,suppressClick=false,lpTimer=null;
+function clearPend(){clearTimeout(lpTimer);pend=null}
+function startDrag(){
+  var el=pend.el,r=el.getBoundingClientRect();
+  var ghost=el.cloneNode(true);
+  ghost.classList.add('ghost');ghost.classList.remove('selected');ghost.removeAttribute('tabindex');ghost.removeAttribute('data-id');
+  ghost.style.width=r.width+'px';ghost.style.left=r.left+'px';ghost.style.top=r.top+'px';
+  document.body.appendChild(ghost);
+  el.classList.add('placeholder');
+  document.documentElement.classList.add('dragging');
+  drag={el:el,id:pend.id,pid:pend.pid,sx:pend.x,sy:pend.y,ghost:ghost,lane:null};
+  clearPend();
+}
+function moveDrag(x,y){
+  drag.ghost.style.transform='translate('+(x-drag.sx)+'px,'+(y-drag.sy)+'px) rotate(1.2deg)';
+  var wr=boardWrap.getBoundingClientRect();
+  if(x>wr.right-36)boardWrap.scrollLeft+=14;else if(x<wr.left+36)boardWrap.scrollLeft-=14;
+  if(y>window.innerHeight-36)window.scrollBy(0,14);else if(y<36)window.scrollBy(0,-14);
+  var hit=document.elementFromPoint(x,y),lane=hit&&hit.closest?hit.closest('.lane'):null;
+  if(drag.lane&&drag.lane!==lane)drag.lane.classList.remove('over');
+  drag.lane=lane;
+  if(!lane)return;
+  lane.classList.add('over');
+  var list=lane.querySelector('.lane-list'),horiz=lane.classList.contains('extra'),before=null;
+  var kids=Array.prototype.filter.call(list.children,function(c){return c!==drag.el&&c.classList.contains('block')});
+  for(var i=0;i<kids.length;i++){
+    var r=kids[i].getBoundingClientRect();
+    if(horiz?(y<r.top||(y<=r.bottom&&x<r.left+r.width/2)):(y<r.top+r.height/2)){before=kids[i];break}
+  }
+  if(drag.el.parentNode!==list||drag.el.nextElementSibling!==before)list.insertBefore(drag.el,before);
+}
+function endDrag(commit){
+  drag.ghost.remove();
+  drag.el.classList.remove('placeholder');
+  if(drag.lane)drag.lane.classList.remove('over');
+  document.documentElement.classList.remove('dragging');
+  if(commit){
+    LANES.forEach(function(l){
+      var list=board.querySelector('.lane[data-lane="'+l.id+'"] .lane-list');
+      state.lanes[l.id]=Array.prototype.map.call(list.querySelectorAll('.block'),function(b){return b.dataset.id});
+    });
+    persist();updateLaneHeads();if(sel)updatePanelHead();
+  }else{render();reselect()}
+  drag=null;suppressClick=true;setTimeout(function(){suppressClick=false},60);
+}
+board.addEventListener('pointerdown',function(e){
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  var el=e.target.closest('.block');if(!el||drag)return;
+  clearPend();
+  pend={el:el,id:el.dataset.id,x:e.clientX,y:e.clientY,pid:e.pointerId,touch:e.pointerType==='touch'};
+  if(pend.touch)lpTimer=setTimeout(function(){if(pend)startDrag()},330);
+});
+window.addEventListener('pointermove',function(e){
+  if(drag){if(e.pointerId===drag.pid)moveDrag(e.clientX,e.clientY);return}
+  if(!pend||e.pointerId!==pend.pid)return;
+  var d=Math.hypot(e.clientX-pend.x,e.clientY-pend.y);
+  if(pend.touch){if(d>10)clearPend();return}
+  if(d>5){startDrag();moveDrag(e.clientX,e.clientY)}
+});
+window.addEventListener('pointerup',function(e){
+  if(drag&&e.pointerId===drag.pid)endDrag(true);
+  clearPend();
+});
+window.addEventListener('pointercancel',function(e){
+  if(drag&&e.pointerId===drag.pid)endDrag(false);
+  clearPend();
+});
+document.addEventListener('touchmove',function(e){if(drag)e.preventDefault()},{passive:false});
+board.addEventListener('contextmenu',function(e){if(drag||(pend&&pend.touch))e.preventDefault()});
+board.addEventListener('dragstart',function(e){e.preventDefault()});
+board.addEventListener('click',function(e){
+  if(suppressClick)return;
+  var el=e.target.closest('.block');if(!el)return;
+  var part=e.target.closest('.part');
+  openPanel(el.dataset.id,part?parseInt(part.dataset.i,10):0);
+});
+board.addEventListener('keydown',function(e){
+  if(e.key!=='Enter'&&e.key!==' ')return;
+  var el=e.target.closest('.block');if(!el)return;
+  e.preventDefault();openPanel(el.dataset.id,0);
+  var first=$('f-code');if(first)first.focus();
+});
+
+/* ---------- Diálogos, exportación e importación ---------- */
+function openDlg(nodes){
+  dlgBody.replaceChildren.apply(dlgBody,nodes);
+  try{if(!dlg.open)dlg.showModal()}catch(e){dlg.setAttribute('open','')}
+}
+function closeDlg(){try{dlg.close()}catch(e){dlg.removeAttribute('open')}}
+function exportText(){return JSON.stringify(state,null,2)}
+
+function showExportDlg(note){
+  var ta=h('textarea',{id:'dlg-json',readonly:'readonly','aria-label':'Contenido JSON de la malla'});ta.value=exportText();
+  var msg=h('p',{text:note||'Copia este contenido y guárdalo como malla-licenciatura.json.'});
+  openDlg([h('h2',{id:'dlg-title',text:'Exportar JSON'}),msg,ta,h('div',{cls:'acts'},
+    h('button',{type:'button',cls:'btn primary',text:'Copiar',onclick:function(){
+      ta.select();
+      var ok=function(){msg.textContent='Contenido copiado al portapapeles.'},ko=function(){msg.textContent='No se pudo copiar de forma automática. Selecciona el texto y cópialo con el teclado.'};
+      try{navigator.clipboard.writeText(ta.value).then(ok,ko)}catch(e){ko()}
+    }}),
+    h('button',{type:'button',cls:'btn',text:'Cerrar',onclick:closeDlg}))]);
+}
+$('btn-export').addEventListener('click',function(){
+  clearTimeout(saveTimer);persist();
+  try{
+    var blob=new Blob([exportText()],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='malla-licenciatura.json';document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url)},1500);
+    setStatus('Archivo malla-licenciatura.json exportado.');
+  }catch(e){showExportDlg()}
+});
+$('btn-import').addEventListener('click',function(){
+  var err=h('p',{cls:'err',role:'alert'});err.hidden=true;
+  var ta=h('textarea',{id:'dlg-paste',placeholder:'También puedes pegar aquí el contenido del JSON','aria-label':'Contenido JSON para importar'});
+  var file=h('input',{type:'file',id:'dlg-file',accept:'.json,application/json','aria-label':'Archivo JSON'});
+  file.addEventListener('change',function(){
+    var f=file.files&&file.files[0];if(!f)return;
+    var rd=new FileReader();
+    rd.onload=function(){ta.value=String(rd.result||'')};
+    rd.onerror=function(){err.textContent='No se pudo leer el archivo. Intenta pegar su contenido.';err.hidden=false};
+    rd.readAsText(f);
+  });
+  openDlg([h('h2',{id:'dlg-title',text:'Importar JSON'}),
+    h('p',{text:'El contenido importado reemplaza la malla actual, incluidas las fichas y las posiciones.'}),
+    file,ta,err,h('div',{cls:'acts'},
+    h('button',{type:'button',cls:'btn primary',text:'Reemplazar malla',onclick:function(){
+      var next=null;
+      try{next=normalize(JSON.parse(ta.value))}catch(e){next=null}
+      if(next)applyCatalog(next);
+      if(!next){err.textContent='El contenido no tiene el formato de esta malla. Exporta primero un JSON desde esta página y úsalo como base.';err.hidden=false;return}
+      state=next;sel=null;panel.hidden=true;work.classList.remove('with-panel');persist();render();closeDlg();
+      setStatus('Malla importada y guardada en este navegador.');
+    }}),
+    h('button',{type:'button',cls:'btn',text:'Cancelar',onclick:closeDlg}))]);
+});
+$('btn-reset').addEventListener('click',function(){
+  openDlg([h('h2',{id:'dlg-title',text:'Restablecer malla'}),
+    h('p',{text:'Vuelve a la malla original y borra las fichas y posiciones guardadas en este navegador. Exporta el JSON antes si quieres conservarlas.'}),
+    h('div',{cls:'acts'},
+    h('button',{type:'button',cls:'btn danger',text:'Restablecer',onclick:function(){
+      state=makeDefault();sel=null;panel.hidden=true;work.classList.remove('with-panel');persist();render();closeDlg();
+      setStatus('Malla restablecida.');
+    }}),
+    h('button',{type:'button',cls:'btn',text:'Cancelar',onclick:closeDlg}))]);
+});
+$('btn-add').addEventListener('click',function(){
+  var id='n-'+Date.now().toString(36);
+  state.blocks[id]={parts:[newPart('','Nuevo curso','libre')],joins:[]};
+  state.lanes.extra.push(id);save();render();openPanel(id,0);
+  var el=board.querySelector(qb(id));if(el&&el.scrollIntoView)el.scrollIntoView({block:'nearest'});
+  var nm=$('f-name');if(nm){nm.focus();nm.select()}
+});
+
+render();
+if(migrated&&storageOK)persist();
+if(!storageOK)setStatus('Este navegador no permite guardar. Exporta el JSON para conservar los cambios.');
+})();
+</script>
+</body>
+</html>
