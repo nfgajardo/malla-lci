@@ -43,7 +43,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 <header class="top">
   <div>
     <h1>Licenciatura en Ciencias de la Ingeniería</h1>
-    <p>Arrastra un bloque para cambiarlo de semestre o de posición. Haz clic en un curso para abrir su ficha y editarla. En pantallas táctiles, mantén presionado el bloque antes de arrastrar.</p>
+    <p id="intro">Arrastra un bloque para cambiarlo de semestre o de posición. Haz clic en un curso para abrir su ficha y editarla. En pantallas táctiles, mantén presionado el bloque antes de arrastrar.</p>
   </div>
   <div class="tools">
     <button class="btn" id="btn-add" type="button">Agregar bloque</button>
@@ -78,6 +78,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .lane.extra .block{width:140px}
 .block{position:relative;border-radius:5px;overflow:hidden;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 1px 0 rgba(0,0,0,.18);display:flex;flex-direction:column}
 .block:hover{box-shadow:0 0 0 2px var(--ink)}
+html.static .block{cursor:pointer}
 .block.selected{box-shadow:0 0 0 3px var(--accent),0 0 0 5px var(--surface)}
 .block.placeholder{opacity:.28}
 .block.ghost{position:fixed;z-index:50;pointer-events:none;margin:0;box-shadow:0 10px 24px rgba(0,0,0,.35);cursor:grabbing}
@@ -261,10 +262,12 @@ function applyCatalog(st){
   Object.keys(st.blocks).forEach(function(id){st.blocks[id].parts.forEach(function(p){fillFromCatalog(p,false)})});
   st.cat=CAT_DATE;return true;
 }
-/* Ordenamiento vigente de la malla (rev 2, 2026-12-23). Los ids provienen de la transcripción original. */
+/* Ordenamiento vigente de la malla (2026-12-23). Los ids provienen de la transcripción original. */
 var REV=2;
+/* STATIC fija el ordenamiento: sin arrastre ni cambios de posición, las fichas siguen editables. */
+var STATIC=true;
 var DEFAULT_LANES={s1:['s1-1','s1-2','s1-3','s1-4','s1-5'],s2:['s2-1','s2-2','s2-3','s2-4','s2-5'],s3:['s3-1','s3-2','s3-3','s3-4','s3-5'],
-  s4:['s4-1','s4-2','s6-1','s4-3','s4-5'],s5:['s5-1','s6-3','s5-3','s5-4','s5-5'],s6:['s7-1','s4-4','s6-4','s6-5','s5-2'],
+  s4:['s4-1','s4-2','s6-1','s4-3','s4-5'],s5:['s5-1','s6-3','s5-3','s5-4','s5-5'],s6:['s7-1','s4-4','s6-4','s5-2','s6-5'],
   s7:['s7-3','s8-2','s6-2','s7-4','s7-5'],s8:['s8-1','s8-3','s8-4','s7-2','s8-5'],extra:['extra-1','extra-2']};
 function applyRev(st){
   if((st.rev||0)>=REV)return false;
@@ -273,6 +276,12 @@ function applyRev(st){
     st.blocks['s6-2']={parts:[newPart('IIQ2053','Laboratorio de Operaciones Unitarias','major')],joins:[]};
   }
   st.rev=REV;return true;
+}
+function lockLanes(st){
+  var def=makeDefault(),seen={};
+  Object.keys(def.blocks).forEach(function(id){if(!st.blocks[id])st.blocks[id]=def.blocks[id]});
+  Object.keys(DEFAULT_LANES).forEach(function(k){st.lanes[k]=DEFAULT_LANES[k].filter(function(id){seen[id]=1;return !!st.blocks[id]})});
+  Object.keys(st.blocks).forEach(function(id){if(!seen[id])st.lanes.extra.push(id)});
 }
 function newPart(code,name,cat){return {code:code||'',name:name||'',cat:cat||'libre',credits:'',prereq:'',rel:'',restr:'',equiv:'',notes:'',fields:[]}}
 function makeDefault(){
@@ -321,6 +330,7 @@ try{var saved=localStorage.getItem(KEY);if(saved)state=normalize(JSON.parse(save
 if(!state)state=makeDefault();
 var migrated=applyCatalog(state);
 if(applyRev(state))migrated=true;
+if(STATIC)lockLanes(state);
 
 var $=function(id){return document.getElementById(id)};
 var board=$('board'),boardWrap=$('board-wrap'),work=$('work'),panel=$('panel'),pBody=$('p-body'),statusEl=$('status'),dlg=$('dlg'),dlgBody=$('dlg-body');
@@ -495,6 +505,7 @@ function renderPanel(){
   body.appendChild(h('div',{cls:'acts'},h('button',{type:'button',cls:'btn small',text:'Agregar campo',
     onclick:function(){p.fields.push({k:'',v:''});save();renderPanel();var last=$('f-k-'+(p.fields.length-1));if(last)last.focus()}})));
 
+  if(!STATIC){
   body.appendChild(h('div',{cls:'hr'}));
   body.appendChild(h('div',{cls:'sect',text:'Posición del bloque'}));
   var lane=laneOf(sel.id),sLane=h('select');
@@ -515,6 +526,7 @@ function renderPanel(){
   }});
   del.appendChild(askDel);body.appendChild(del);
 
+  }
   pBody.replaceChildren(body);
 }
 function reselect(){var el=sel&&board.querySelector(qb(sel.id));if(el)el.classList.add('selected')}
@@ -583,7 +595,7 @@ function endDrag(commit){
 }
 board.addEventListener('pointerdown',function(e){
   if(e.pointerType==='mouse'&&e.button!==0)return;
-  var el=e.target.closest('.block');if(!el||drag)return;
+  var el=e.target.closest('.block');if(!el||drag||STATIC)return;
   clearPend();
   pend={el:el,id:el.dataset.id,x:e.clientX,y:e.clientY,pid:e.pointerId,touch:e.pointerType==='touch'};
   if(pend.touch)lpTimer=setTimeout(function(){if(pend)startDrag()},330);
@@ -664,7 +676,7 @@ $('btn-import').addEventListener('click',function(){
     h('button',{type:'button',cls:'btn primary',text:'Reemplazar malla',onclick:function(){
       var next=null;
       try{next=normalize(JSON.parse(ta.value))}catch(e){next=null}
-      if(next){applyCatalog(next);applyRev(next)}
+      if(next){applyCatalog(next);applyRev(next);if(STATIC)lockLanes(next)}
       if(!next){err.textContent='El contenido no tiene el formato de esta malla. Exporta primero un JSON desde esta página y úsalo como base.';err.hidden=false;return}
       state=next;sel=null;panel.hidden=true;work.classList.remove('with-panel');persist();render();closeDlg();
       setStatus('Malla importada y guardada en este navegador.');
@@ -689,6 +701,11 @@ $('btn-add').addEventListener('click',function(){
   var nm=$('f-name');if(nm){nm.focus();nm.select()}
 });
 
+if(STATIC){
+  document.documentElement.classList.add('static');
+  $('btn-add').hidden=true;
+  $('intro').textContent='Haz clic en un curso para abrir su ficha con créditos, prerrequisitos, restricciones y equivalencias. El ordenamiento de la malla es fijo y los cambios que hagas en las fichas se guardan solo en tu navegador.';
+}
 render();
 if(migrated&&storageOK)persist();
 if(!storageOK)setStatus('Este navegador no permite guardar. Exporta el JSON para conservar los cambios.');
