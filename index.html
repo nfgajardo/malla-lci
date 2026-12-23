@@ -69,7 +69,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .minorbar span{color:var(--muted);flex:1 1 280px;min-width:0}
 .minorbar a{color:var(--accent);font-weight:600;white-space:nowrap}
 </style>
-<div class="minorbar"><label for="minor-select">Minor</label><select id="minor-select"></select><span id="minor-sum" role="status"></span><a id="minor-link" target="_blank" rel="noopener" hidden>Plan del minor en ing.uc.cl</a></div>
+<div class="minorbar"><label for="minor-select">Minor</label><select id="minor-select"></select><span id="minor-sum" role="status"></span><button class="btn small" id="minor-suggest" type="button" hidden>Aplicar camino sugerido</button><a id="minor-link" target="_blank" rel="noopener" hidden>Plan del minor en ing.uc.cl</a></div>
 
 <style>
 .work{display:flex;gap:16px;align-items:flex-start;padding:0 20px 28px}
@@ -534,6 +534,66 @@ function enforceMinor(){
   }
   return removed;
 }
+/* Camino sugerido: ubica los mínimos del minor en los bloques más tempranos que cumplen requisitos y deja el resto abierto. */
+function suggestPath(){
+  var m=minorDef();
+  if(!m)return null;
+  var pk=picks(),k;
+  for(k in pk)delete pk[k];
+  var slots=slotIds().map(function(id,i){return {id:id,sem:semOf(id),i:i}}).sort(function(a,b){return a.sem-b.sem||a.i-b.i});
+  var idx0=buildIndex(null),mins=[];
+  m.groups.forEach(function(g){
+    if(!/^M[ií]nimo/.test(g.label))return;
+    g.items.forEach(function(alts){if(!alts.some(function(x){return !!idx0.where[x]}))mins.push(alts[0])});
+  });
+  mins=mins.slice(0,slots.length);
+  var best=null,bestScore=Infinity,used={};
+  function valid(){return Object.keys(pk).every(function(id){return checkCourse(pk[id],semOf(id),buildIndex(id)).v!==FAIL})}
+  function rec(i,score){
+    if(score>=bestScore)return;
+    if(i===mins.length){if(valid()){bestScore=score;best={};Object.keys(pk).forEach(function(id){best[id]=pk[id]})}return}
+    slots.forEach(function(sl,pos){
+      if(used[sl.id])return;
+      used[sl.id]=1;pk[sl.id]=mins[i];
+      rec(i+1,score+sl.sem*1000+pos*(mins.length-i));
+      delete pk[sl.id];used[sl.id]=0;
+    });
+  }
+  rec(0,0);
+  var missing=[];
+  if(best){Object.keys(best).forEach(function(id){pk[id]=best[id]})}
+  else{
+    /* Sin solución completa: se ubica cada mínimo en el primer bloque válido y se informa lo que no cupo. */
+    var left=mins.slice(),moved=true;
+    while(moved&&left.length){
+      moved=false;
+      left=left.filter(function(sg){
+        for(var j=0;j<slots.length;j++){
+          var id=slots[j].id;
+          if(pk[id])continue;
+          if(checkCourse(sg,slots[j].sem,buildIndex(id)).v!==FAIL){pk[id]=sg;moved=true;return false}
+        }
+        return true;
+      });
+    }
+    missing=left;
+  }
+  var placed=Object.keys(pk).length;
+  return {placed:placed,open:slots.length-placed,missing:missing};
+}
+function suggestMsg(r){
+  var t='Camino sugerido aplicado con '+r.placed+(r.placed===1?' curso mínimo':' cursos mínimos')+'.';
+  if(r.open)t+=' '+(r.open===1?'Queda 1 bloque abierto para un optativo.':'Quedan '+r.open+' bloques abiertos para optativos.');
+  if(r.missing.length)t+=' No fue posible ubicar '+r.missing.join(', ')+' en el orden actual.';
+  return t;
+}
+function applySuggestion(){
+  var r=suggestPath();
+  if(!r)return;
+  save();render();reselect();renderMinorBar();
+  if(sel&&state.blocks[sel.id])renderPanel();
+  setStatus(suggestMsg(r),true);
+}
 function slotIds(){
   var out=[];
   LANES.forEach(function(l){if(l.id!=='extra')state.lanes[l.id].forEach(function(id){if(isSlot(state.blocks[id]))out.push(id)})});
@@ -829,8 +889,8 @@ function renderMinorBar(){
   var m=minorDef(),sum=$('minor-sum'),link=$('minor-link'),ms=$('minor-select');
   ms.value=m?m.id:'';
   if(!m){
-    sum.textContent='Elige un minor para escoger sus cursos en los bloques Curso de Minor. Cada curso se habilita solo si sus prerrequisitos y correquisitos calzan con el semestre del bloque.';
-    link.hidden=true;return;
+    sum.textContent='Elige un minor y la malla propone un camino con sus cursos mínimos, dejando abiertos los bloques de optativos. Cada curso se habilita solo si sus prerrequisitos y correquisitos calzan con el semestre del bloque.';
+    link.hidden=true;$('minor-suggest').hidden=true;return;
   }
   var ids=slotIds(),idx=buildIndex(null),n=0,cr=0,warn=0;
   ids.forEach(function(id){
@@ -839,13 +899,14 @@ function renderMinorBar(){
     if(checkCourse(s,semOf(id),buildIndex(id)).v===EXT)warn++;
   });
   var parts=[n+' de '+ids.length+' cursos elegidos',cr+' de '+(ids.length*10)+' cr'];
+  if(ids.length-n>0)parts.push((ids.length-n)+(ids.length-n===1?' bloque abierto':' bloques abiertos'));
   m.groups.forEach(function(g){
     var c=0;g.items.forEach(function(alts){if(alts.some(function(s){return !!idx.where[s]}))c++});
     parts.push(g.label+' '+c+' de '+g.items.length);
   });
   if(warn)parts.push(warn+(warn===1?' curso con requisito fuera de la malla':' cursos con requisitos fuera de la malla'));
   sum.textContent=parts.join(' · ');
-  link.hidden=false;link.href=m.url;
+  link.hidden=false;link.href=m.url;$('minor-suggest').hidden=false;
 }
 function afterLayout(){
   var rm=enforceMinor();
@@ -1040,10 +1101,12 @@ if(STATIC){
   ms.addEventListener('change',function(){
     state.minor.id=MINOR_IDS.indexOf(ms.value)>=0?ms.value:'';
     var rm=enforceMinor();
+    if(minorDef()&&!Object.keys(picks()).length){applySuggestion();return}
     save();render();reselect();renderMinorBar();
     if(sel&&state.blocks[sel.id])renderPanel();
     if(rm.length)setStatus(removedMsg(rm),true);
   });
+  $('minor-suggest').addEventListener('click',applySuggestion);
 })();
 render();
 renderMinorBar();
